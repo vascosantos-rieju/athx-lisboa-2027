@@ -93,7 +93,7 @@ function plan(w){
  else if(k==='build') q=dl?['Corrida: tempo curto','10 min fácil, 15 min a ritmo de meia, 10 min fácil.']:['Corrida: limiar',`Aquece 10 min. ${3+Math.floor((w-14)/3)} x 8 min a ritmo de limiar (RPE 7 a 8), pausa 2 min. Arrefece 10 min.`];
  else if(k==='spec') q=dl?['Corrida + SkiErg curto','2 km ritmo de prova + 3 min SkiErg forte.']:['Corrida + SkiErg (ensaio da Endurance Zone)',`Corre ${w<25?'2,4':'3'} km a ritmo de prova e passa logo ao SkiErg, distância máxima em 5 a 6 min. 2 voltas se estiveres bem, com 5 min fácil entre elas.`];
  else if(k==='taper') q=['Corrida: afinação','20 min fácil + 4 x 400 m a ritmo de prova.'];
- else q=['Corrida: ativação (quinta)','15 a 20 min fácil + 4 strides. Só se te apetecer.'];
+ else q=['Corrida: ativação (sexta)','15 a 20 min fácil + 4 strides. Só se te apetecer.'];
  // sessões hybrid
  const hybA = {
   base0:['Hybrid A (sozinho): técnica + força base','Aquecimento 10 min (remo, bike, mobilidade). 4 x 5 agachamento a 70%, 3 x 5 peso morto, 3 x 6 desenvolvimento com barra. Depois 5 x 250 m SkiErg técnica.'],
@@ -109,21 +109,21 @@ function plan(w){
   spec:['Hybrid B (box): MetCon X completo','25 min de MetCon X como na prova (sandbag 50/30 kg conforme a categoria). Faz em dupla se o parceiro treinar contigo.'],
   taper:['Hybrid B: MetCon curto','10 min MetCon X a ritmo de prova, parar fresco.'],
   race:['Hybrid B: só mobilidade','20 min mobilidade e SkiErg suave.']}[k];
- const sgText=['Small group (Hive)','Mantém a tua sessão habitual.' + (dl?' Semana de descarga: sem ir ao limite.':'')];
+ const sgText=['Small group (Hive)','Mantém a tua sessão habitual.' + (dl?' Semana de descarga: sem ir ao limite.':'')+(coach?'':' Em dezembro manténs também o PT 2 vezes por semana (ver ter, qua, qui).')];
  const tests=testWeek(w)?['Teste de força (Strength Zone)','Sessão A vira teste: 1RM S2OH, 2RM agachamento, 3RM peso morto, com 1 min entre tentativas como na prova. Regista os valores.']:null;
  const longT=['Corrida longa',`${long} km em ritmo fácil (conversa possível).${long>=14?' Leva gel e água, treina a alimentação.':''}`];
- const slot=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+ const slot=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc:desc+((!coach&&i>=1&&i<=3&&k!=='race')?' PT x2 em dezembro (2 de ter, qua, qui, a marcar): se o PT cair hoje, substitui esta sessão.':''),extra});
  days.push(slot(0,'sg',...sgText));
  days.push(slot(1,'run',...q));
  const A = tests||hybA;
  days.push(slot(2,'box',coach?A[0]:hybA[0],coach?A[1]:hybA[1]));
- days.push(slot(3,'sg',...sgText,'opt'));
+ days.push(slot(3,'run','Descanso ou mobilidade','Dia livre. Se te apetecer, 15 a 20 min de mobilidade.','opt'));
  if(k==='race'){
   days.push(slot(4,'run',...q));
   days.push(slot(5,'race','ATHX LISBON, FIL','Dia da prova (ou domingo 27, conforme a heat). Confirma a heat, horário e check-in no email da organização.'));
   days.push(slot(6,'race','ATHX LISBON, dia 2 / recuperação','Se a tua heat for domingo, é hoje. Caso contrário, caminhada e mobilidade.'));
  } else {
-  days.push(slot(4,'run','Corrida fácil (opcional)','30 a 40 min fácil. Se estiveres cansado, troca por descanso.','opt'));
+  days.push(slot(4,'sg',...sgText));
   days.push(slot(5,'box',coach?hybB[0]:hybB[0],hybB[1]));
   days.push(slot(6,'run',...longT));
  }
@@ -167,7 +167,7 @@ function vPlan(arg){
  const allDays=[];for(let w=1;w<=WEEKS;w++)plan(w).days.forEach(d=>{if(d.extra!=='opt'&&d.type!=='race')allDays.push(d)});
  const dn=allDays.filter(d=>S.done[key(d)]).length;
  h+=`<div class="card"><div class="stat"><div><b>${Math.max(dayN,0)}</b>dias para a prova</div><div><b>${curWeek}/${WEEKS}</b>semana</div><div><b>${dn}</b>sessões feitas</div><div><b>${Math.round(dn/allDays.length*100)}%</b>do plano</div></div></div>`;
- h+=`<div class="card"><h2>Como funciona a semana</h2><p class="note">Seg e qui: small group (Hive). Ter: corrida de qualidade. Qua e sáb: hybrid (sozinho em dezembro, com o coach e boxes a partir de 4 jan). Dom: corrida longa. Sex: corrida fácil ou descanso. Toda a 4.ª semana é de descarga. O plano é um rascunho: quando o coach der o programa, substitui o que ele mandar e mantém as corridas.</p></div>`;
+ h+=`<div class="card"><h2>Como funciona a semana</h2><p class="note">Seg e sex: small group (Hive). Ter: corrida de qualidade. Qua e sáb: hybrid (sozinho em dezembro, com o coach e boxes a partir de 4 jan). Qui: livre ou mobilidade. Dom: corrida longa. Em dezembro tens PT 2 vezes por semana, normalmente à ter, qua ou qui (2 dos 3, a marcar semanalmente); depois cancelas o PT e passas a coach de hybrid. Toda a 4.ª semana é de descarga. O plano é um rascunho: quando o coach der o programa, substitui o que ele mandar e mantém as corridas.</p></div>`;
  for(let w=1;w<=WEEKS;w++)h+=weekCard(plan(w),w===open);
  $app.innerHTML=h;
  const el=document.getElementById('w'+open);if(el)el.scrollIntoView({block:'start'});
