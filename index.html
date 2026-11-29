@@ -68,9 +68,7 @@ const fmt = d => d.getDate()+' '+MONTHN[d.getMonth()].slice(0,3).toLowerCase();
 const DEFAULT_RACES = [
  {id:'r0',date:'2026-12-26',name:'LIDL São Silvestre de Lisboa',where:'Lisboa (Avenida da Liberdade)',kind:'Estrada 10 km',role:'Sábado à noite, 21h30. Semana 4 em descarga com afinação e semana 5 de recuperação.',url:'https://www.saosilvestredelisboa.com/site/?ln=pt'},
  {id:'r7',date:'2027-01-17',name:'Grande Corrida de Ano Novo (10 km)',where:'Lisboa (Praça do Comércio), 10h00',kind:'Estrada 10 km',role:'Opcional. Semana 7, substitui a corrida longa de domingo. Boa referência de 10 km antes da força de base. Data oficial 17 jan (a imprensa ainda diz 3 jan).',url:'https://xistarca.pt/eventos/grande-corrida-de-ano-novo-2027'},
- {id:'r8',date:'2027-01-23',name:'Hybrid Day Aveiro (corrida + 8 estações)',where:'Aveiro, indoor',kind:'Hybrid',role:'Opcional. Semana 8 (descarga): só se a corrida de dia 17 correu bem, faz com calma em vez do hybrid B. Formato e preço por confirmar no link.',url:'https://www.evepla.com/PT/Aveiro/715159781689168/Hybrid-Day'},
  {id:'r9',date:'2027-02-07',name:'10 Km de Cascais',where:'Cascais (Baía), 8h30',kind:'Estrada 10 km',role:'Opcional. Semana 10, antes do teste de força da semana 13 e da viagem. Substitui a corrida longa de domingo.',url:'https://www.montepio.org/institucional/sala-de-imprensa/noticias/11-a-edicao-da-montepio-meia-maratona-de-cascais-inscricoes-abertas/'},
- {id:'r10',date:'2027-04-24',name:'10K Maratona da Europa',where:'Aveiro, sábado',kind:'Estrada 10 km',role:'Opcional. Semana 21, última de construção. Faz de teste de ritmo de 10 km, sem tapering. Fica a cerca de 2h30 de Mafra.',url:'https://runningplan.es/noticias/maraton-europa-aveiro-2027-25-abril-precios-reglamento/'},
  {id:'r6',date:'2027-06-26',name:'ATHX Lisbon 2027',where:'FIL, Parque das Nações, Lisboa',kind:'ATHX (pares)',role:'OBJETIVO. 26 e 27 jun, escolher a heat. Pares: 275 € por dupla.',url:'https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt',main:true}
 ];
 const WEEK_OF = d => Math.floor((d-START)/(7*864e5))+1;
@@ -180,8 +178,8 @@ function plan(w){
 const S = {done:JSON.parse(localStorage.getItem('athx_done')||'{}'),
  races:JSON.parse(localStorage.getItem('athx_races')||'null')||DEFAULT_RACES,
  notes:JSON.parse(localStorage.getItem('athx_notes')||'{}')};
-S.races=S.races.filter(r=>!['r1','r2','r3','r4','r5'].includes(r.id));
-DEFAULT_RACES.filter(r=>['r7','r8','r9','r10'].includes(r.id)&&!S.races.some(x=>x.id===r.id)).forEach(r=>S.races.push(r));
+S.races=S.races.filter(r=>!['r1','r2','r3','r4','r5','r8','r10'].includes(r.id));
+DEFAULT_RACES.filter(r=>['r7','r9'].includes(r.id)&&!S.races.some(x=>x.id===r.id)).forEach(r=>S.races.push(r));
 S.races.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 if(!S.races.some(r=>r.id==='r0')){S.races.unshift(DEFAULT_RACES.find(r=>r.id==='r0'));S.races.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
 const save=()=>{localStorage.setItem('athx_done',JSON.stringify(S.done));localStorage.setItem('athx_races',JSON.stringify(S.races));localStorage.setItem('athx_notes',JSON.stringify(S.notes))};
