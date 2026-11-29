@@ -156,12 +156,21 @@ function plan(w){
   days[4]=al(4,'run','Algarve: corrida (em vez do small group)','Sexta 18: 40 min fácil com 6 x 1 min mais rápido. Sem pesos.');
   days[5]=al(5,'run','Algarve: corrida (em vez do hybrid B)','Sábado 19: 15 min fácil, 5 x 4 min a ritmo de limiar (RPE 7), pausa 2 min, 10 min fácil. Sem pesos.');
  }
- // Tailândia (hotéis em Phuket, 1 a 9 mar 2027): ginásio do hotel
+ // Viagem Tailândia: 25 fev a 11 mar 2027 (voos Emirates, reserva X3J998)
  days.forEach(d=>{
-  if(d.date>=new Date(2027,2,1)&&d.date<=new Date(2027,2,9)){
-   if(d.type==='sg'||d.type==='box') d.title+=' (ginásio do hotel)', d.desc='Tailândia, sem box nem small group. Faz uma versão no ginásio do hotel com o material que houver. '+d.desc;
-   else if(d.type==='run') d.desc+=' Em Phuket: corre cedo, por causa do calor.';
-  }
+  const t=d.date.getTime(), f=(y,m,dd)=>new Date(y,m,dd).getTime();
+  if(t<f(2027,1,25)||t>f(2027,2,11)) return;
+  const gym=lbl=>{
+   if(d.type==='sg'||d.type==='box'){d.title+=' (ginásio do hotel)';d.desc=lbl+' Sem box nem small group. Faz uma versão no ginásio do hotel com o material que houver. '+d.desc}
+   else if(d.type==='run'){d.desc=lbl+' Corre cedo, por causa do calor. '+d.desc}
+  };
+  const travel=(ti,de)=>{d.type='run';d.title=ti;d.desc=de;d.extra='opt'};
+  if(t===f(2027,1,25)) travel('Viagem: Lisboa para Banguecoque','Voo EK192 às 13:35, escala em Dubai, chegada a Banguecoque a 26 fev às 12:55. Dia de descanso, só mobilidade se te apetecer.');
+  else if(t===f(2027,2,11)) travel('Viagem: Dubai para Lisboa','Voo EK193 às 14:30, chegada às 19:10. Descanso.');
+  else if(t===f(2027,2,9)) gym('Phuket, voo para Dubai às 19:05: treina só de manhã e leve.');
+  else if(t===f(2027,2,10)) gym('Escala em Dubai (9 a 11 mar).');
+  else if(t<f(2027,2,1)) gym('Banguecoque (26 fev a 1 mar).');
+  else gym('Phuket (1 a 9 mar).');
  });
  // a 3ª sessão de small group é opcional; só mostra se não for semana de prova de corrida
  return {w,p,dl,mon,days,long};
