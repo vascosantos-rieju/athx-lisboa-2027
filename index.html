@@ -127,6 +127,12 @@ function plan(w){
   days.push(slot(5,'box',coach?hybB[0]:hybB[0],hybB[1]));
   days.push(slot(6,'run',...longT));
  }
+ if(w===1){
+  const raw=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[1]=raw(1,'sg','PT (já marcado na agenda)','Sessão com o PT. Substitui a corrida de qualidade, que passa para quarta.');
+  days[2]=raw(2,'run',...q);
+  days[3]=raw(3,'sg','PT (já marcado na agenda)','Sessão com o PT. Substitui o hybrid A desta semana: a força fica coberta pelas duas sessões de PT.');
+ }
  // a 3ª sessão de small group é opcional; só mostra se não for semana de prova de corrida
  return {w,p,dl,mon,days,long};
 }
@@ -167,7 +173,7 @@ function vPlan(arg){
  const allDays=[];for(let w=1;w<=WEEKS;w++)plan(w).days.forEach(d=>{if(d.extra!=='opt'&&d.type!=='race')allDays.push(d)});
  const dn=allDays.filter(d=>S.done[key(d)]).length;
  h+=`<div class="card"><div class="stat"><div><b>${Math.max(dayN,0)}</b>dias para a prova</div><div><b>${curWeek}/${WEEKS}</b>semana</div><div><b>${dn}</b>sessões feitas</div><div><b>${Math.round(dn/allDays.length*100)}%</b>do plano</div></div></div>`;
- h+=`<div class="card"><h2>Como funciona a semana</h2><p class="note">Seg e sex: small group (Hive). Ter: corrida de qualidade. Qua e sáb: hybrid (sozinho em dezembro, com o coach e boxes a partir de 4 jan). Qui: livre ou mobilidade. Dom: corrida longa. Em dezembro tens PT 2 vezes por semana, normalmente à ter, qua ou qui (2 dos 3, a marcar semanalmente); depois cancelas o PT e passas a coach de hybrid. Toda a 4.ª semana é de descarga. O plano é um rascunho: quando o coach der o programa, substitui o que ele mandar e mantém as corridas.</p></div>`;
+ h+=`<div class="card"><h2>Como funciona a semana</h2><p class="note">Seg e sex: small group (Hive). Ter: corrida de qualidade. Qua e sáb: hybrid (sozinho em dezembro, com o coach e boxes a partir de 4 jan). Qui: livre ou mobilidade. Dom: corrida longa. Em dezembro tens PT 2 vezes por semana, normalmente à ter, qua ou qui (2 dos 3, a marcar semanalmente); depois cancelas o PT e passas a coach de hybrid. Toda a 4.ª semana é de descarga. Semana 1 (30 nov a 6 dez): PT já marcado à terça e quinta, por isso a corrida de qualidade passa para quarta e não há hybrid A. O plano é um rascunho: quando o coach der o programa, substitui o que ele mandar e mantém as corridas.</p></div>`;
  for(let w=1;w<=WEEKS;w++)h+=weekCard(plan(w),w===open);
  $app.innerHTML=h;
  const el=document.getElementById('w'+open);if(el)el.scrollIntoView({block:'start'});
