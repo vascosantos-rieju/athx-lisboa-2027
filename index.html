@@ -68,9 +68,6 @@ const fmt = d => d.getDate()+' '+MONTHN[d.getMonth()].slice(0,3).toLowerCase();
 const DEFAULT_RACES = [
  {id:'r0',date:'2026-12-26',name:'LIDL São Silvestre de Lisboa',where:'Lisboa (Avenida da Liberdade)',kind:'Estrada 10 km',role:'Sábado à noite, 21h30. Semana 4 em descarga com afinação e semana 5 de recuperação.',url:'https://www.saosilvestredelisboa.com/site/?ln=pt'},
  {id:'r1',date:'2027-01-03',name:'Vulcan Trail (Circuito de Trails de Mafra)',where:'Mafra',kind:'Trail',role:'Opcional. Treino de corrida, sem tapering.',url:'https://localnoticias.pt/circuito-de-trails-de-mafra-arranca-este-domingo-com-o-6-cascatas-trail/'},
- {id:'r2',date:'2027-02-07',name:'Montepio Meia Maratona de Cascais',where:'Cascais',kind:'Estrada 21 km',role:'Teste de ritmo de corrida (A ou B). Marca um tempo de referência.',url:'https://fomoshoot.com/blog/calendario-corridas-2027-portugal'},
- {id:'r3',date:'2027-03-07',name:'EDP Meia Maratona de Lisboa',where:'Lisboa (Ponte 25 de Abril)',kind:'Estrada 21 km',role:'Esgotada, só lista de espera. Alternativa: Mahfra Nature Trail, no mesmo dia.',url:'https://lisbonlounge.com/pt/things-to-do/lisbon-half-marathon-race-weekend'},
- {id:'r4',date:'2027-03-07',name:'Mahfra Nature Trail (13 km ou 24 km)',where:'Mafra',kind:'Trail',role:'Alternativa à Meia de Lisboa. Inscrições até 28 fev.',url:'https://www.nit.pt/fit/ginasios-e-outdoor/grande-lisboa-recebe-5-provas-de-trail-running-ao-longo-dos-proximos-meses'},
  {id:'r5',date:'2027-04-18',name:'Trail da Tapada Real de Mafra',where:'Mafra',kind:'Trail',role:'Opcional. Última prova longa antes da fase específica.',url:'https://www.nit.pt/fit/ginasios-e-outdoor/grande-lisboa-recebe-5-provas-de-trail-running-ao-longo-dos-proximos-meses'},
  {id:'r6',date:'2027-06-26',name:'ATHX Lisbon 2027',where:'FIL, Parque das Nações, Lisboa',kind:'ATHX (pares)',role:'OBJETIVO. 26 e 27 jun, escolher a heat. Pares: 275 € por dupla.',url:'https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt',main:true}
 ];
@@ -92,14 +89,14 @@ function plan(w){
  const p=phase(w), dl=deload(w), coach=w>=6, k=p.k;
  const mon=add(START,(w-1)*7);
  const days=[];
- const longKm = Math.min(18, 8+Math.floor((w-1)*0.5));
+ const longKm = Math.min(12, 8+Math.floor((w-1)*0.5));
  const long = dl? Math.round(longKm*0.7): (k==='taper'?10:(k==='race'?0:longKm));
  // corrida de qualidade
  let q;
  if(w===5) q=['Corrida fácil (recuperação)','30 a 35 min fácil, sem strides. Semana de recuperação depois da São Silvestre.'];
  else if(k==='base0') q=['Corrida: progressivo + strides','10 min fácil, 20 a 25 min a ritmo confortável (RPE 6), 6 strides de 20 s. Termina com 5 min fácil.'];
  else if(k==='base') q=dl?['Corrida: fartlek leve','30 min fácil com 6 x 1 min mais rápido.']:['Corrida: intervalos curtos',`Aquece 10 min. ${4+Math.floor((w-6)/2)} x 800 m a ritmo de 5 km, pausa 90 s. Arrefece 10 min.`];
- else if(k==='build') q=dl?['Corrida: tempo curto','10 min fácil, 15 min a ritmo de meia, 10 min fácil.']:['Corrida: limiar',`Aquece 10 min. ${3+Math.floor((w-14)/3)} x 8 min a ritmo de limiar (RPE 7 a 8), pausa 2 min. Arrefece 10 min.`];
+ else if(k==='build') q=dl?['Corrida: tempo curto','10 min fácil, 15 min a ritmo de 10 km, 10 min fácil.']:['Corrida: limiar',`Aquece 10 min. ${3+Math.floor((w-14)/3)} x 8 min a ritmo de limiar (RPE 7 a 8), pausa 2 min. Arrefece 10 min.`];
  else if(k==='spec') q=dl?['Corrida + SkiErg curto','2 km ritmo de prova + 3 min SkiErg forte.']:['Corrida + SkiErg (ensaio da Endurance Zone)',`Corre ${w<25?'2,4':'3'} km a ritmo de prova e passa logo ao SkiErg, distância máxima em 5 a 6 min. 2 voltas se estiveres bem, com 5 min fácil entre elas.`];
  else if(k==='taper') q=['Corrida: afinação','20 min fácil + 4 x 400 m a ritmo de prova.'];
  else q=['Corrida: ativação (sexta)','15 a 20 min fácil + 4 strides. Só se te apetecer.'];
@@ -181,6 +178,7 @@ function plan(w){
 const S = {done:JSON.parse(localStorage.getItem('athx_done')||'{}'),
  races:JSON.parse(localStorage.getItem('athx_races')||'null')||DEFAULT_RACES,
  notes:JSON.parse(localStorage.getItem('athx_notes')||'{}')};
+S.races=S.races.filter(r=>!['r2','r3','r4'].includes(r.id));
 if(!S.races.some(r=>r.id==='r0')){S.races.unshift(DEFAULT_RACES.find(r=>r.id==='r0'));S.races.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
 const save=()=>{localStorage.setItem('athx_done',JSON.stringify(S.done));localStorage.setItem('athx_races',JSON.stringify(S.races));localStorage.setItem('athx_notes',JSON.stringify(S.notes))};
 const key = s => iso(s.date)+'-'+s.type+'-'+s.title.slice(0,10);
@@ -259,7 +257,7 @@ function vAthx(){
  <tr><td><b>MetCon X</b><br><span class="note">25 min</span></td><td>RowErg, DB ground to overhead, DB bench press, sandbag squats, sandbag carry, burpees sobre banco.</td></tr></table>
  <p class="note">Formato tirado de páginas de terceiros (athxgames.com.br). Confirma com o regulamento oficial: pesos, distâncias e formato de pares podem ser diferentes.</p></div>
  <div class="card"><h2>Os teus números</h2><p class="note">Regista aqui os testes (semanas 13 e 26 do plano). Ficam guardados neste dispositivo.</p>
- ${['1RM Shoulder to overhead (kg)','2RM Agachamento (kg)','3RM Peso morto (kg)','Corrida 3 km (tempo)','Meia maratona (tempo)'].map((l,i)=>`<div class="row" style="margin-bottom:6px"><span style="flex:2">${l}</span><input type="text" style="flex:1" value="${S.notes['n'+i]||''}" onchange="S.notes['n${i}']=this.value;save()"></div>`).join('')}</div>
+ ${['1RM Shoulder to overhead (kg)','2RM Agachamento (kg)','3RM Peso morto (kg)','Corrida 3 km (tempo)','Corrida 10 km (tempo)'].map((l,i)=>`<div class="row" style="margin-bottom:6px"><span style="flex:2">${l}</span><input type="text" style="flex:1" value="${S.notes['n'+i]||''}" onchange="S.notes['n${i}']=this.value;save()"></div>`).join('')}</div>
  <div class="card"><h2>Dupla</h2><p class="note">Escolher a categoria (masculino ou misto) e o parceiro até março. Treinar 1 sessão hybrid por semana juntos a partir de abril.</p></div>`;
 }
 function vLog(){
