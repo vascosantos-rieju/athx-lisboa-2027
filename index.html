@@ -133,6 +133,7 @@ function plan(w){
   const raw=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
   days[1]=raw(1,'sg','PT (já marcado na agenda)','Sessão com o PT. Substitui a corrida de qualidade, que passa para quarta.');
   days[2]=raw(2,'run',...q);
+  days[5]=raw(5,'box',hybB[0]+' (opcional)','Sábado na Fronteira TT: salta esta sessão se estiveres fora, ou faz só se voltares com energia. '+hybB[1],'opt');
   days[3]=raw(3,'sg','PT (já marcado na agenda)','Sessão com o PT. Substitui o hybrid A desta semana: a força fica coberta pelas duas sessões de PT.');
  }
  if(w===4){
