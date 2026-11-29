@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rumo ao ATHX Lisboa 2027</title>
+<style>
+:root{--bg:#0f1115;--card:#181b22;--line:#2a2f3a;--tx:#e9ecf1;--mut:#8f98a8;--acc:#ff5a1f;--run:#3ea6ff;--box:#ff5a1f;--sg:#8b7bff;--race:#ffd23f;--ok:#37c871}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:18px 16px 6px;max-width:980px;margin:auto}h1{margin:0;font-size:22px}.sub{color:var(--mut);font-size:13px}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+nav div{max-width:980px;margin:auto;display:flex;gap:4px;padding:8px 12px;overflow-x:auto}
+nav a{color:var(--mut);text-decoration:none;padding:7px 12px;border-radius:8px;white-space:nowrap}
+nav a.on{background:var(--card);color:var(--tx)}
+main{max-width:980px;margin:auto;padding:14px 12px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 8px}h3{font-size:14px;margin:14px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);margin-right:4px}
+.run{color:var(--run)}.box{color:var(--box)}.sg{color:var(--sg)}.race{color:var(--race)}
+.week{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--ok)}
+.day{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.day:first-of-type{border-top:0}
+.d{min-width:54px;color:var(--mut);font-size:12px}.d b{display:block;color:var(--tx);font-size:14px}
+.day.done .t{opacity:.45;text-decoration:line-through}
+.day input{width:22px;height:22px;accent-color:var(--ok);flex:none;margin-top:2px}
+.t b{display:block}.t span{color:var(--mut);font-size:13px}
+.cur{outline:2px solid var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.grid .h{color:var(--mut);font-size:11px;text-align:center}
+.c{min-height:54px;background:#12151b;border-radius:6px;padding:3px;font-size:11px;position:relative}
+.c.o{opacity:.25}.c.today{outline:1px solid var(--acc)}.c .n{color:var(--mut)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin:1px 1px 0 0}
+.dot.run{background:var(--run)}.dot.box{background:var(--box)}.dot.sg{background:var(--sg)}.dot.race{background:var(--race)}
+.c .rl{display:block;color:var(--race);font-size:10px;line-height:1.1;margin-top:2px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}th{color:var(--mut);font-weight:500;font-size:12px}
+input[type=text],input[type=date],select,textarea{background:#0f1115;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;width:100%}
+button{background:var(--acc);border:0;color:#fff;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}button.g{background:var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+a{color:var(--run)}.note{color:var(--mut);font-size:13px}
+.stat{display:flex;gap:10px;flex-wrap:wrap}.stat div{flex:1;min-width:90px;background:#12151b;border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:22px}
+</style>
+</head>
+<body>
+<header><h1>Rumo ao ATHX Lisboa 2027</h1><div class="sub" id="cd"></div></header>
+<nav><div id="nav"></div></nav>
+<main id="app"></main>
+<script>
+// ---------- dados ----------
+const RACE_DAY = new Date(2027,5,26);           // sáb 26 jun 2027, FIL
+const START = new Date(2026,10,30);             // seg 30 nov 2026 (semana 1)
+const COACH_FROM = new Date(2027,0,4);          // seg 4 jan 2027
+const WEEKS = 30;
+const DAYN = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const MONTHN = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add = (d,n) => {const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmt = d => d.getDate()+' '+MONTHN[d.getMonth()].slice(0,3).toLowerCase();
+
+// Provas (confirma sempre datas e inscrições nos sites oficiais)
+const DEFAULT_RACES = [
+ {id:'r1',date:'2027-01-03',name:'Vulcan Trail (Circuito de Trails de Mafra)',where:'Mafra',kind:'Trail',role:'Opcional. Treino de corrida, sem tapering.',url:'https://localnoticias.pt/circuito-de-trails-de-mafra-arranca-este-domingo-com-o-6-cascatas-trail/'},
+ {id:'r2',date:'2027-02-07',name:'Montepio Meia Maratona de Cascais',where:'Cascais',kind:'Estrada 21 km',role:'Teste de ritmo de corrida (A ou B). Marca um tempo de referência.',url:'https://fomoshoot.com/blog/calendario-corridas-2027-portugal'},
+ {id:'r3',date:'2027-03-07',name:'EDP Meia Maratona de Lisboa',where:'Lisboa (Ponte 25 de Abril)',kind:'Estrada 21 km',role:'Esgotada, só lista de espera. Alternativa: Mahfra Nature Trail, no mesmo dia.',url:'https://lisbonlounge.com/pt/things-to-do/lisbon-half-marathon-race-weekend'},
+ {id:'r4',date:'2027-03-07',name:'Mahfra Nature Trail (13 km ou 24 km)',where:'Mafra',kind:'Trail',role:'Alternativa à Meia de Lisboa. Inscrições até 28 fev.',url:'https://www.nit.pt/fit/ginasios-e-outdoor/grande-lisboa-recebe-5-provas-de-trail-running-ao-longo-dos-proximos-meses'},
+ {id:'r5',date:'2027-04-18',name:'Trail da Tapada Real de Mafra',where:'Mafra',kind:'Trail',role:'Opcional. Última prova longa antes da fase específica.',url:'https://www.nit.pt/fit/ginasios-e-outdoor/grande-lisboa-recebe-5-provas-de-trail-running-ao-longo-dos-proximos-meses'},
+ {id:'r6',date:'2027-06-26',name:'ATHX Lisbon 2027',where:'FIL, Parque das Nações, Lisboa',kind:'ATHX (pares)',role:'OBJETIVO. 26 e 27 jun, escolher a heat. Pares: 275 € por dupla.',url:'https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt',main:true}
+];
+const WEEK_OF = d => Math.floor((d-START)/(7*864e5))+1;
+
+// fases
+function phase(w){
+ if(w<=5) return {k:'base0',n:'Base (sozinho)',c:'Começar com consistência. Técnica das estações, corrida fácil, sem carga máxima.'};
+ if(w<=13) return {k:'base',n:'Base com coach',c:'Coach e boxes de hybrid a partir de 4 jan. Volume de corrida sobe, força nos 3 levantamentos.'};
+ if(w<=21) return {k:'build',n:'Construção',c:'Intervalos, ritmo de prova, MetCon mais longos.'};
+ if(w<=28) return {k:'spec',n:'Específica ATHX',c:'Simulações da prova: corrida 2,4 a 3 km + SkiErg, MetCon X completo, força em fadiga.'};
+ if(w==29) return {k:'taper',n:'Afinação',c:'Volume baixa 40%, intensidade mantém-se.'};
+ return {k:'race',n:'Semana da prova',c:'Prova sábado 26 (ou domingo 27, conforme a heat).'};
+}
+const deload = w => (w%4===0 && w<29);
+const testWeek = w => (w===13||w===26);
+
+function plan(w){
+ const p=phase(w), dl=deload(w), coach=w>=6, k=p.k;
+ const mon=add(START,(w-1)*7);
+ const days=[];
+ const longKm = Math.min(18, 8+Math.floor((w-1)*0.5));
+ const long = dl? Math.round(longKm*0.7): (k==='taper'?10:(k==='race'?0:longKm));
+ // corrida de qualidade
+ let q;
+ if(k==='base0') q=['Corrida: progressivo + strides','10 min fácil, 20 a 25 min a ritmo confortável (RPE 6), 6 strides de 20 s. Termina com 5 min fácil.'];
+ else if(k==='base') q=dl?['Corrida: fartlek leve','30 min fácil com 6 x 1 min mais rápido.']:['Corrida: intervalos curtos',`Aquece 10 min. ${4+Math.floor((w-6)/2)} x 800 m a ritmo de 5 km, pausa 90 s. Arrefece 10 min.`];
+ else if(k==='build') q=dl?['Corrida: tempo curto','10 min fácil, 15 min a ritmo de meia, 10 min fácil.']:['Corrida: limiar',`Aquece 10 min. ${3+Math.floor((w-14)/3)} x 8 min a ritmo de limiar (RPE 7 a 8), pausa 2 min. Arrefece 10 min.`];
+ else if(k==='spec') q=dl?['Corrida + SkiErg curto','2 km ritmo de prova + 3 min SkiErg forte.']:['Corrida + SkiErg (ensaio da Endurance Zone)',`Corre ${w<25?'2,4':'3'} km a ritmo de prova e passa logo ao SkiErg, distância máxima em 5 a 6 min. 2 voltas se estiveres bem, com 5 min fácil entre elas.`];
+ else if(k==='taper') q=['Corrida: afinação','20 min fácil + 4 x 400 m a ritmo de prova.'];
+ else q=['Corrida: ativação (quinta)','15 a 20 min fácil + 4 strides. Só se te apetecer.'];
+ // sessões hybrid
+ const hybA = {
+  base0:['Hybrid A (sozinho): técnica + força base','Aquecimento 10 min (remo, bike, mobilidade). 4 x 5 agachamento a 70%, 3 x 5 peso morto, 3 x 6 desenvolvimento com barra. Depois 5 x 250 m SkiErg técnica.'],
+  base:['Hybrid A (box): força dos 3 levantamentos','Foco Strength Zone: S2OH, agachamento, peso morto. 5 x 3 a 75 a 85%, depois 10 min de SkiErg e remo.'],
+  build:['Hybrid A (box): força + engine','Força pesada nos 3 levantamentos (4 x 3 a 80 a 88%), depois 4 x (500 m remo + 10 DB G2OH).'],
+  spec:['Hybrid A (box): força sob fadiga','3 x (1 S2OH pesado + 2 agachamento pesado + 3 peso morto) com 3 min de pausa, a seguir 12 min Z3 (SkiErg/remo).'],
+  taper:['Hybrid A: manutenção','Levantamentos 3 x 2 a 80%, curto.'],
+  race:['Hybrid A: ativação','15 min mobilidade, 3 x 2 levantamentos leves.']}[k];
+ const hybB = {
+  base0:['Hybrid B (sozinho): circuito estações','4 rondas: 12 DB G2OH, 12 DB bench press, 10 agachamentos com sandbag, 10 burpees sobre banco. Descansa 90 s.'],
+  base:['Hybrid B (box): MetCon X técnica','Estações da MetCon X em séries: RowErg, DB G2OH, DB bench, sandbag squats, sandbag carry, burpees over bench. Qualidade acima de ritmo.'],
+  build:['Hybrid B (box): MetCon X 15 a 18 min','Circuito MetCon X contínuo, 2 rondas a RPE 8. Regista o tempo.'],
+  spec:['Hybrid B (box): MetCon X completo','25 min de MetCon X como na prova (sandbag 50/30 kg conforme a categoria). Faz em dupla se o parceiro treinar contigo.'],
+  taper:['Hybrid B: MetCon curto','10 min MetCon X a ritmo de prova, parar fresco.'],
+  race:['Hybrid B: só mobilidade','20 min mobilidade e SkiErg suave.']}[k];
+ const sgText=['Small group (Hive)','Mantém a tua sessão habitual.' + (dl?' Semana de descarga: sem ir ao limite.':'')];
+ const tests=testWeek(w)?['Teste de força (Strength Zone)','Sessão A vira teste: 1RM S2OH, 2RM agachamento, 3RM peso morto, com 1 min entre tentativas como na prova. Regista os valores.']:null;
+ const longT=['Corrida longa',`${long} km em ritmo fácil (conversa possível).${long>=14?' Leva gel e água, treina a alimentação.':''}`];
+ const slot=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+ days.push(slot(0,'sg',...sgText));
+ days.push(slot(1,'run',...q));
+ const A = tests||hybA;
+ days.push(slot(2,'box',coach?A[0]:hybA[0],coach?A[1]:hybA[1]));
+ days.push(slot(3,'sg',...sgText,'opt'));
+ if(k==='race'){
+  days.push(slot(4,'run',...q));
+  days.push(slot(5,'race','ATHX LISBON, FIL','Dia da prova (ou domingo 27, conforme a heat). Confirma a heat, horário e check-in no email da organização.'));
+  days.push(slot(6,'race','ATHX LISBON, dia 2 / recuperação','Se a tua heat for domingo, é hoje. Caso contrário, caminhada e mobilidade.'));
+ } else {
+  days.push(slot(4,'run','Corrida fácil (opcional)','30 a 40 min fácil. Se estiveres cansado, troca por descanso.','opt'));
+  days.push(slot(5,'box',coach?hybB[0]:hybB[0],hybB[1]));
+  days.push(slot(6,'run',...longT));
+ }
+ // a 3ª sessão de small group é opcional; só mostra se não for semana de prova de corrida
+ return {w,p,dl,mon,days,long};
+}
+
+// ---------- estado ----------
+const S = {done:JSON.parse(localStorage.getItem('athx_done')||'{}'),
+ races:JSON.parse(localStorage.getItem('athx_races')||'null')||DEFAULT_RACES,
+ notes:JSON.parse(localStorage.getItem('athx_notes')||'{}')};
+const save=()=>{localStorage.setItem('athx_done',JSON.stringify(S.done));localStorage.setItem('athx_races',JSON.stringify(S.races));localStorage.setItem('athx_notes',JSON.stringify(S.notes))};
+const key = s => iso(s.date)+'-'+s.type+'-'+s.title.slice(0,10);
+const today = new Date(); today.setHours(0,0,0,0);
+const curWeek = Math.min(WEEKS,Math.max(1,WEEK_OF(today)));
+
+function raceFor(d){return S.races.filter(r=>r.date===iso(d))}
+
+// ---------- vistas ----------
+const $app=document.getElementById('app');
+function nav(r){document.getElementById('nav').innerHTML=[['plan','Plano'],['calendar','Calendário'],['races','Provas'],['athx','ATHX'],['log','Notas']].map(([h,t])=>`<a href="#/${h}" class="${r===h?'on':''}">${t}</a>`).join('')}
+function weekCard(wk,open){
+ const total=wk.days.filter(d=>d.extra!=='opt').length, dn=wk.days.filter(d=>d.extra!=='opt'&&S.done[key(d)]).length;
+ const isCur=wk.w===curWeek;
+ let h=`<div class="card ${isCur?'cur':''}" id="w${wk.w}"><div class="week" onclick="location.hash='#/plan/${wk.w}'"><div><h2>Semana ${wk.w} · ${fmt(wk.mon)} a ${fmt(add(wk.mon,6))}</h2><span class="tag">${wk.p.n}</span>${wk.dl?'<span class="tag">descarga</span>':''}${testWeek(wk.w)?'<span class="tag race">teste de força</span>':''}${isCur?'<span class="tag">esta semana</span>':''}</div><div class="note">${dn}/${total}</div></div><div class="bar"><i style="width:${total?dn/total*100:0}%"></i></div>`;
+ if(open){
+  h+=`<p class="note">${wk.p.c}</p>`;
+  wk.days.forEach((d,i)=>{
+   const rc=raceFor(d.date).filter(r=>!r.main).map(r=>`<span class="tag race">${r.name}</span>`).join('');
+   const k=key(d);
+   h+=`<div class="day ${S.done[k]?'done':''}"><input type="checkbox" ${S.done[k]?'checked':''} onchange="tog('${k}',this.checked)"><div class="d"><b>${DAYN[i]}</b>${fmt(d.date)}</div><div class="t"><b class="${d.type}">${d.title}${d.extra==='opt'?' <span class="tag">opcional</span>':''}</b><span>${d.desc}</span><div>${rc}</div></div></div>`;
+  });
+ }
+ return h+'</div>';
+}
+window.tog=(k,v)=>{if(v)S.done[k]=1;else delete S.done[k];save();route()};
+function vPlan(arg){
+ const open=parseInt(arg)||curWeek;
+ let h='';
+ const dayN=Math.ceil((RACE_DAY-today)/864e5);
+ const allDays=[];for(let w=1;w<=WEEKS;w++)plan(w).days.forEach(d=>{if(d.extra!=='opt'&&d.type!=='race')allDays.push(d)});
+ const dn=allDays.filter(d=>S.done[key(d)]).length;
+ h+=`<div class="card"><div class="stat"><div><b>${Math.max(dayN,0)}</b>dias para a prova</div><div><b>${curWeek}/${WEEKS}</b>semana</div><div><b>${dn}</b>sessões feitas</div><div><b>${Math.round(dn/allDays.length*100)}%</b>do plano</div></div></div>`;
+ h+=`<div class="card"><h2>Como funciona a semana</h2><p class="note">Seg e qui: small group (Hive). Ter: corrida de qualidade. Qua e sáb: hybrid (sozinho em dezembro, com o coach e boxes a partir de 4 jan). Dom: corrida longa. Sex: corrida fácil ou descanso. Toda a 4.ª semana é de descarga. O plano é um rascunho: quando o coach der o programa, substitui o que ele mandar e mantém as corridas.</p></div>`;
+ for(let w=1;w<=WEEKS;w++)h+=weekCard(plan(w),w===open);
+ $app.innerHTML=h;
+ const el=document.getElementById('w'+open);if(el)el.scrollIntoView({block:'start'});
+}
+function vCal(arg){
+ let h='<p class="note">Roxo: small group. Azul: corrida. Laranja: hybrid. Amarelo: prova.</p>';
+ for(let m=0;m<8;m++){
+  const first=new Date(2026,11+m,1),y=first.getFullYear(),mo=first.getMonth();
+  const off=(first.getDay()+6)%7, dim=new Date(y,mo+1,0).getDate();
+  h+=`<div class="card"><h2>${MONTHN[mo]} ${y}</h2><div class="grid">`+DAYN.map(d=>`<div class="h">${d}</div>`).join('');
+  for(let i=0;i<off;i++)h+='<div class="c o"></div>';
+  for(let d=1;d<=dim;d++){
+   const dt=new Date(y,mo,d),w=WEEK_OF(dt);let dots='';
+   if(w>=1&&w<=WEEKS){const p=plan(w),s=p.days[(dt.getDay()+6)%7];if(s){dots+=`<i class="dot ${s.type}"></i>`}}
+   const rs=raceFor(dt).map(r=>`<span class="rl">${r.main?'ATHX':r.name.split(' ')[0]+' '+(r.name.split(' ')[1]||'')}</span>`).join('');
+   h+=`<div class="c ${iso(dt)===iso(today)?'today':''}" ${w>=1&&w<=WEEKS?`onclick="location.hash='#/plan/${w}'" style="cursor:pointer"`:''}><span class="n">${d}</span><br>${dots}${rs}</div>`;
+  }
+  h+='</div></div>';
+ }
+ $app.innerHTML=h;
+}
+function vRaces(){
+ let rs=[...S.races].sort((a,b)=>a.date.localeCompare(b.date));
+ let h='<div class="card"><h2>Provas de corrida e objetivo</h2><p class="note">Datas dos sites das organizações e imprensa, em novembro 2026. Confirma sempre antes de te inscreveres.</p><table><tr><th>Data</th><th>Prova</th><th>Papel no plano</th></tr>';
+ rs.forEach(r=>{const dt=new Date(r.date+'T12:00');h+=`<tr><td>${DAYN[(dt.getDay()+6)%7]} ${fmt(dt)}</td><td><b class="${r.main?'race':''}">${r.name}</b><br><span class="note">${r.where} · ${r.kind}</span>${r.url?` · <a href="${r.url}" target="_blank" rel="noopener">fonte</a>`:''}</td><td class="note">${r.role||''}<br>${r.custom?`<a href="#/races" onclick="delRace('${r.id}');return false">remover</a>`:''}</td></tr>`});
+ h+='</table></div>';
+ h+=`<div class="card"><h2>Adicionar prova</h2><div class="row"><input type="text" id="rn" placeholder="Nome"><input type="date" id="rd"><input type="text" id="rw" placeholder="Local"></div><p><button onclick="addRace()">Adicionar</button></p></div>`;
+ h+=`<div class="card"><h2>Ainda sem data confirmada</h2><p class="note">HYROX Lisboa 2027: sem data oficial vista. Em 2026 foi de 1 a 3 de maio, por isso pode repetir-se por volta de 30 abr a 2 mai (é só uma previsão de um blog). Se entrares, é o teste ideal 8 semanas antes do ATHX.</p></div>`;
+ $app.innerHTML=h;
+}
+window.addRace=()=>{const n=rn.value.trim(),d=rd.value;if(!n||!d)return;S.races.push({id:'c'+Date.now(),name:n,date:d,where:rw.value,kind:'Personalizada',role:'',custom:true});save();vRaces()};
+window.delRace=id=>{S.races=S.races.filter(r=>r.id!==id);save();vRaces()};
+function vAthx(){
+ $app.innerHTML=`<div class="card"><h2>ATHX Lisbon 2027</h2><p>26 e 27 jun 2027, Feira Internacional de Lisboa (FIL), Parque das Nações. Categorias ATHX, ATHX Pro, ATHX Lite. Individual ou pares (masculino, feminino, misto). Heat entre as 08:00 e as 18:00.</p>
+ <p>Inscrição vista no site oficial: individual 150 €, pares 275 € (por dupla). <a href="https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt" target="_blank" rel="noopener">Página oficial</a></p></div>
+ <div class="card"><h2>As zonas da prova</h2><table>
+ <tr><td><b>Warm-Up</b><br><span class="note">30 min</span></td><td>Remo, Echo Bike, SkiErg, mobilidade.</td></tr>
+ <tr><td><b>Strength</b><br><span class="note">20 min</span></td><td>1RM shoulder to overhead, 2RM agachamento, 3RM peso morto, em janelas de tempo.</td></tr>
+ <tr><td><b>Refuel</b><br><span class="note">10 min</span></td><td>Pausa de transição. Treina o que vais comer e beber.</td></tr>
+ <tr><td><b>Endurance</b><br><span class="note">24 min</span></td><td>Corrida de distância fixa (2,4 a 3 km) e logo a seguir SkiErg a distância máxima.</td></tr>
+ <tr><td><b>Recovery</b><br><span class="note">30 min</span></td><td>Recuperação (banho de gelo, botas de compressão).</td></tr>
+ <tr><td><b>MetCon X</b><br><span class="note">25 min</span></td><td>RowErg, DB ground to overhead, DB bench press, sandbag squats, sandbag carry, burpees sobre banco.</td></tr></table>
+ <p class="note">Formato tirado de páginas de terceiros (athxgames.com.br). Confirma com o regulamento oficial: pesos, distâncias e formato de pares podem ser diferentes.</p></div>
+ <div class="card"><h2>Os teus números</h2><p class="note">Regista aqui os testes (semanas 13 e 26 do plano). Ficam guardados neste dispositivo.</p>
+ ${['1RM Shoulder to overhead (kg)','2RM Agachamento (kg)','3RM Peso morto (kg)','Corrida 3 km (tempo)','Meia maratona (tempo)'].map((l,i)=>`<div class="row" style="margin-bottom:6px"><span style="flex:2">${l}</span><input type="text" style="flex:1" value="${S.notes['n'+i]||''}" onchange="S.notes['n${i}']=this.value;save()"></div>`).join('')}</div>
+ <div class="card"><h2>Dupla</h2><p class="note">Escolher a categoria (masculino ou misto) e o parceiro até março. Treinar 1 sessão hybrid por semana juntos a partir de abril.</p></div>`;
+}
+function vLog(){
+ $app.innerHTML=`<div class="card"><h2>Notas</h2><textarea id="nt" rows="12" placeholder="Notas do coach, lesões, ideias...">${S.notes.free||''}</textarea><p><button onclick="S.notes.free=nt.value;save();this.textContent='Guardado'">Guardar</button> <button class="g" onclick="if(confirm('Apagar todos os ticks, provas adicionadas e notas?')){localStorage.clear();location.reload()}">Repor tudo</button></p><p class="note">Tudo fica guardado só neste browser/dispositivo.</p></div>`;
+}
+function route(){
+ const [,r='plan',a]=location.hash.split('/');
+ nav(r);({plan:vPlan,calendar:vCal,races:vRaces,athx:vAthx,log:vLog}[r]||vPlan)(a);
+}
+document.getElementById('cd').textContent='Prova a 26 jun 2027 · '+Math.max(Math.ceil((RACE_DAY-today)/864e5),0)+' dias';
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>
