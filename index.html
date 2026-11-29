@@ -59,6 +59,7 @@ const fmt = d => d.getDate()+' '+MONTHN[d.getMonth()].slice(0,3).toLowerCase();
 
 // Provas (confirma sempre datas e inscrições nos sites oficiais)
 const DEFAULT_RACES = [
+ {id:'r0',date:'2026-12-26',name:'LIDL São Silvestre de Lisboa',where:'Lisboa (Avenida da Liberdade)',kind:'Estrada 10 km',role:'Sábado à noite, 21h30. Semana 4 em descarga com afinação e semana 5 de recuperação.',url:'https://www.saosilvestredelisboa.com/site/?ln=pt'},
  {id:'r1',date:'2027-01-03',name:'Vulcan Trail (Circuito de Trails de Mafra)',where:'Mafra',kind:'Trail',role:'Opcional. Treino de corrida, sem tapering.',url:'https://localnoticias.pt/circuito-de-trails-de-mafra-arranca-este-domingo-com-o-6-cascatas-trail/'},
  {id:'r2',date:'2027-02-07',name:'Montepio Meia Maratona de Cascais',where:'Cascais',kind:'Estrada 21 km',role:'Teste de ritmo de corrida (A ou B). Marca um tempo de referência.',url:'https://fomoshoot.com/blog/calendario-corridas-2027-portugal'},
  {id:'r3',date:'2027-03-07',name:'EDP Meia Maratona de Lisboa',where:'Lisboa (Ponte 25 de Abril)',kind:'Estrada 21 km',role:'Esgotada, só lista de espera. Alternativa: Mahfra Nature Trail, no mesmo dia.',url:'https://lisbonlounge.com/pt/things-to-do/lisbon-half-marathon-race-weekend'},
@@ -77,7 +78,7 @@ function phase(w){
  if(w==29) return {k:'taper',n:'Afinação',c:'Volume baixa 40%, intensidade mantém-se.'};
  return {k:'race',n:'Semana da prova',c:'Prova sábado 26 (ou domingo 27, conforme a heat).'};
 }
-const deload = w => (w%4===0 && w<29);
+const deload = w => (w%4===0 && w<29) || w===5;
 const testWeek = w => (w===13||w===26);
 
 function plan(w){
@@ -88,7 +89,8 @@ function plan(w){
  const long = dl? Math.round(longKm*0.7): (k==='taper'?10:(k==='race'?0:longKm));
  // corrida de qualidade
  let q;
- if(k==='base0') q=['Corrida: progressivo + strides','10 min fácil, 20 a 25 min a ritmo confortável (RPE 6), 6 strides de 20 s. Termina com 5 min fácil.'];
+ if(w===5) q=['Corrida fácil (recuperação)','30 a 35 min fácil, sem strides. Semana de recuperação depois da São Silvestre.'];
+ else if(k==='base0') q=['Corrida: progressivo + strides','10 min fácil, 20 a 25 min a ritmo confortável (RPE 6), 6 strides de 20 s. Termina com 5 min fácil.'];
  else if(k==='base') q=dl?['Corrida: fartlek leve','30 min fácil com 6 x 1 min mais rápido.']:['Corrida: intervalos curtos',`Aquece 10 min. ${4+Math.floor((w-6)/2)} x 800 m a ritmo de 5 km, pausa 90 s. Arrefece 10 min.`];
  else if(k==='build') q=dl?['Corrida: tempo curto','10 min fácil, 15 min a ritmo de meia, 10 min fácil.']:['Corrida: limiar',`Aquece 10 min. ${3+Math.floor((w-14)/3)} x 8 min a ritmo de limiar (RPE 7 a 8), pausa 2 min. Arrefece 10 min.`];
  else if(k==='spec') q=dl?['Corrida + SkiErg curto','2 km ritmo de prova + 3 min SkiErg forte.']:['Corrida + SkiErg (ensaio da Endurance Zone)',`Corre ${w<25?'2,4':'3'} km a ritmo de prova e passa logo ao SkiErg, distância máxima em 5 a 6 min. 2 voltas se estiveres bem, com 5 min fácil entre elas.`];
@@ -133,6 +135,13 @@ function plan(w){
   days[2]=raw(2,'run',...q);
   days[3]=raw(3,'sg','PT (já marcado na agenda)','Sessão com o PT. Substitui o hybrid A desta semana: a força fica coberta pelas duas sessões de PT.');
  }
+ if(w===4){
+  const r4=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[1]=r4(1,'run','Corrida: afinação São Silvestre','10 min fácil, 4 x 400 m a ritmo de 10 km (RPE 7), pausa 90 s, 5 min fácil. Curto, sem fadiga.');
+  days[4]=r4(4,'run','Descanso (Natal)','Dia 25: descanso. Pernas frescas para sábado. Se te apetecer, 10 min de mobilidade.');
+  days[5]=r4(5,'race','LIDL São Silvestre de Lisboa (10 km)','Sábado 26, 21h30, Avenida da Liberdade. Dia leve, come e hidrata-te bem, aquece 10 a 15 min fácil antes da partida.');
+  days[6]=r4(6,'run','Recuperação','Caminhada ou 20 min muito fácil, mais mobilidade. Sem treino a sério.');
+ }
  // a 3ª sessão de small group é opcional; só mostra se não for semana de prova de corrida
  return {w,p,dl,mon,days,long};
 }
@@ -141,6 +150,7 @@ function plan(w){
 const S = {done:JSON.parse(localStorage.getItem('athx_done')||'{}'),
  races:JSON.parse(localStorage.getItem('athx_races')||'null')||DEFAULT_RACES,
  notes:JSON.parse(localStorage.getItem('athx_notes')||'{}')};
+if(!S.races.some(r=>r.id==='r0')){S.races.unshift(DEFAULT_RACES.find(r=>r.id==='r0'));S.races.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
 const save=()=>{localStorage.setItem('athx_done',JSON.stringify(S.done));localStorage.setItem('athx_races',JSON.stringify(S.races));localStorage.setItem('athx_notes',JSON.stringify(S.notes))};
 const key = s => iso(s.date)+'-'+s.type+'-'+s.title.slice(0,10);
 const today = new Date(); today.setHours(0,0,0,0);
@@ -173,7 +183,7 @@ function vPlan(arg){
  const allDays=[];for(let w=1;w<=WEEKS;w++)plan(w).days.forEach(d=>{if(d.extra!=='opt'&&d.type!=='race')allDays.push(d)});
  const dn=allDays.filter(d=>S.done[key(d)]).length;
  h+=`<div class="card"><div class="stat"><div><b>${Math.max(dayN,0)}</b>dias para a prova</div><div><b>${curWeek}/${WEEKS}</b>semana</div><div><b>${dn}</b>sessões feitas</div><div><b>${Math.round(dn/allDays.length*100)}%</b>do plano</div></div></div>`;
- h+=`<div class="card"><h2>Como funciona a semana</h2><p class="note">Seg e sex: small group (Hive). Ter: corrida de qualidade. Qua e sáb: hybrid (sozinho em dezembro, com o coach e boxes a partir de 4 jan). Qui: livre ou mobilidade. Dom: corrida longa. Em dezembro tens PT 2 vezes por semana, normalmente à ter, qua ou qui (2 dos 3, a marcar semanalmente); depois cancelas o PT e passas a coach de hybrid. Toda a 4.ª semana é de descarga. Semana 1 (30 nov a 6 dez): PT já marcado à terça e quinta, por isso a corrida de qualidade passa para quarta e não há hybrid A. O plano é um rascunho: quando o coach der o programa, substitui o que ele mandar e mantém as corridas.</p></div>`;
+ h+=`<div class="card"><h2>Como funciona a semana</h2><p class="note">Seg e sex: small group (Hive). Ter: corrida de qualidade. Qua e sáb: hybrid (sozinho em dezembro, com o coach e boxes a partir de 4 jan). Qui: livre ou mobilidade. Dom: corrida longa. Em dezembro tens PT 2 vezes por semana, normalmente à ter, qua ou qui (2 dos 3, a marcar semanalmente); depois cancelas o PT e passas a coach de hybrid. Toda a 4.ª semana é de descarga. Semana 1 (30 nov a 6 dez): PT já marcado à terça e quinta, por isso a corrida de qualidade passa para quarta e não há hybrid A. Carga e descarga: 3 semanas de carga e 1 de descarga. A semana 4 (21 a 27 dez) é de descarga e de afinação para a São Silvestre (sáb 26 dez, 10 km, 21h30), a semana 5 é de recuperação. O plano é um rascunho: quando o coach der o programa, substitui o que ele mandar e mantém as corridas.</p></div>`;
  for(let w=1;w<=WEEKS;w++)h+=weekCard(plan(w),w===open);
  $app.innerHTML=h;
  const el=document.getElementById('w'+open);if(el)el.scrollIntoView({block:'start'});
