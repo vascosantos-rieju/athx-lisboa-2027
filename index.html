@@ -135,7 +135,7 @@ function plan(w){
  }
  if(w===1){
   const raw=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
-  days[1]=raw(1,'sg','PT (já marcado na agenda)','Sessão com o PT. Substitui a corrida de qualidade, que passa para quarta.');
+  days[1]=raw(1,'run','Corrida fácil (PT cancelado)','PT de hoje cancelado. 35 a 40 min fácil (RPE 4 a 5) com 4 strides no fim. A corrida de qualidade continua na quarta.');
   days[2]=raw(2,'run',...q);
   days[5]=raw(5,'box',hybB[0]+' (opcional)','Sábado na Fronteira TT: salta esta sessão se estiveres fora, ou faz só se voltares com energia. '+hybB[1],'opt');
   days[3]=raw(3,'sg','PT (já marcado na agenda)','Sessão com o PT. Substitui o hybrid A desta semana: a força fica coberta pelas duas sessões de PT.');
@@ -143,6 +143,9 @@ function plan(w){
  if(w===4){
   const r4=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
   days[1]=r4(1,'run','Corrida: afinação São Silvestre','10 min fácil, 4 x 400 m a ritmo de 10 km (RPE 7), pausa 90 s, 5 min fácil. Curto, sem fadiga.');
+  days[0]=r4(0,'sg','Small group (Hive), leve','Segunda 21: vai à sessão habitual, mas a meio gás. Sem ir ao limite e sem séries pesadas de pernas.');
+  days[2]=r4(2,'box','Hybrid leve (sem carga pesada)','Quarta 23: 20 a 30 min de técnica das estações a ritmo fácil. Sem séries pesadas nem fadiga. É a última sessão de força antes da prova.');
+  days[3]=r4(3,'run','Corrida curta de ativação (opcional)','Quinta 24: 15 a 20 min fácil com 4 strides de 20 s. Só se te apetecer.','opt');
   days[4]=r4(4,'run','Descanso (Natal)','Dia 25: descanso. Pernas frescas para sábado. Se te apetecer, 10 min de mobilidade.');
   days[5]=r4(5,'race','LIDL São Silvestre de Lisboa (10 km)','Sábado 26, 21h30, Avenida da Liberdade. Dia leve, come e hidrata-te bem, aquece 10 a 15 min fácil antes da partida.');
   days[6]=r4(6,'run','Recuperação','Caminhada ou 20 min muito fácil, mais mobilidade. Sem treino a sério.');
