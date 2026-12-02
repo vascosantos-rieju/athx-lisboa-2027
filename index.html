@@ -130,7 +130,7 @@ function plan(w){
   days.push(slot(6,'race','ATHX LISBON, dia 2 / recuperação','Se a tua heat for domingo, é hoje. Caso contrário, caminhada e mobilidade.'));
  } else {
   days.push(slot(4,'sg',...sgText));
-  days.push(slot(5,'run','Sábado livre (opcional)','Dia livre. Se te apetecer, 20 a 30 min fácil ou mobilidade.','opt'));
+  days.push(slot(5,'run','Corrida de sábado',dl?'25 a 30 min fácil (RPE 4), sem strides.':'35 a 40 min fácil (RPE 4 a 5) com 4 strides no fim. Por agora o sábado é corrida; quando o plano do coach chegar, volta a ser revisto.'));
   days.push(slot(6,'run',...longT));
  }
  if(w===1){
@@ -151,12 +151,19 @@ function plan(w){
   days[5]=r4(5,'race','LIDL São Silvestre de Lisboa (10 km)','Sábado 26, 21h30, Avenida da Liberdade. Dia leve, come e hidrata-te bem, aquece 10 a 15 min fácil antes da partida.');
   days[6]=r4(6,'run','Recuperação','Caminhada ou 20 min muito fácil, mais mobilidade. Sem treino a sério.');
  }
+ if(w===5){
+  const hol=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[2]=hol(2,'run','Férias no Norte: funcional ou corrida','Quarta 30: sem Boarland. 30 a 40 min de treino funcional (agachamentos, flexões, remada com mochila, prancha) ou corrida fácil de 30 min.');
+  days[3]=hol(3,'run','Férias no Norte: corrida ou funcional','Quinta 31: sem Boarland. 30 a 35 min fácil com 4 strides, ou treino funcional curto.');
+  days[4]=hol(4,'run','Férias no Norte: corrida ou funcional (em vez do small group)','Sexta 1 jan: 30 min fácil ou treino funcional leve. Sem pesos pesados.');
+  days[5]=hol(5,'run','Férias no Norte: corrida fácil','Sábado 2 jan: 25 a 35 min fácil. Se voltares no dia 3, a corrida longa de domingo mantém-se.');
+ }
  // Algarve 17 a 20 dez: so corrida, sem pesos
  if(w===3){
   const al=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
   days[3]=al(3,'run','Algarve: corrida fácil','Quinta 17, ida para o Algarve. 30 a 40 min fácil, sem pesos (sem ginásio).');
   days[4]=al(4,'run','Algarve: corrida (em vez do small group)','Sexta 18: 40 min fácil com 6 x 1 min mais rápido. Sem pesos.');
-  days[5]=al(5,'run','Algarve: corrida (em vez do sábado livre)','Sábado 19: 15 min fácil, 5 x 4 min a ritmo de limiar (RPE 7), pausa 2 min, 10 min fácil. Sem pesos.');
+  days[5]=al(5,'run','Algarve: corrida (sábado)','Sábado 19: 15 min fácil, 5 x 4 min a ritmo de limiar (RPE 7), pausa 2 min, 10 min fácil. Sem pesos.');
  }
  // Viagem Tailândia: 25 fev a 11 mar 2027 (voos Emirates, reserva X3J998)
  days.forEach(d=>{
@@ -218,7 +225,7 @@ function vPlan(arg){
  const allDays=[];for(let w=1;w<=WEEKS;w++)plan(w).days.forEach(d=>{if(d.extra!=='opt'&&d.type!=='race')allDays.push(d)});
  const dn=allDays.filter(d=>S.done[key(d)]).length;
  h+=`<div class="card"><div class="stat"><div><b>${Math.max(dayN,0)}</b>dias para a prova</div><div><b>${curWeek}/${WEEKS}</b>semana</div><div><b>${dn}</b>sessões feitas</div><div><b>${Math.round(dn/allDays.length*100)}%</b>do plano</div></div></div>`;
- h+=`<div class="card"><h2>Como funciona a semana</h2><p class="note">Seg e sex: small group (Hive). Ter: corrida de qualidade. Qua (13h) e qui (11:45): Hyrox na Boarland, todas as semanas. Sáb: livre (opcional). Dom: corrida longa. Sem PT a partir da semana de 7 dez; a partir de 4 jan o coach de hybrid assume o programa. Toda a 4.ª semana é de descarga. Semana 1 (30 nov a 6 dez): o último PT é quinta 3 dez às 9h30, seguido de Hyrox às 11:45. Quarta é Hyrox em Boarland e a corrida de qualidade desta semana passa para domingo 6 dez, no lugar da corrida longa. Carga e descarga: 3 semanas de carga e 1 de descarga. A semana 4 (21 a 27 dez) é de descarga e de afinação para a São Silvestre (sáb 26 dez, 10 km, 21h30), a semana 5 é de recuperação. O plano é um rascunho: quando o coach der o programa, substitui o que ele mandar e mantém as corridas.</p></div>`;
+ h+=`<div class="card"><h2>Como funciona a semana</h2><p class="note">Seg e sex: small group (Hive). Ter: corrida de qualidade. Qua (13h) e qui (11:45): Hyrox na Boarland, todas as semanas. Sáb: corrida fácil, por agora. Dom: corrida longa. Sem PT a partir da semana de 7 dez; a partir de 4 jan o coach de hybrid assume o programa. Toda a 4.ª semana é de descarga. Semana 1 (30 nov a 6 dez): o último PT é quinta 3 dez às 9h30, seguido de Hyrox às 11:45. Quarta é Hyrox em Boarland e a corrida de qualidade desta semana passa para domingo 6 dez, no lugar da corrida longa. Em férias (Algarve 17 a 20 dez; 29 dez a 2 ou 3 jan em casa de um amigo no Norte) os treinos são de corrida ou funcionais, sem box. Carga e descarga: 3 semanas de carga e 1 de descarga. A semana 4 (21 a 27 dez) é de descarga e de afinação para a São Silvestre (sáb 26 dez, 10 km, 21h30), a semana 5 é de recuperação. O plano é um rascunho: quando o coach der o programa, substitui o que ele mandar e mantém as corridas.</p></div>`;
  for(let w=1;w<=WEEKS;w++)h+=weekCard(plan(w),w===open);
  $app.innerHTML=h;
  const el=document.getElementById('w'+open);if(el)el.scrollIntoView({block:'start'});
@@ -278,3 +285,4 @@ addEventListener('hashchange',route);route();
 </script>
 </body>
 </html>
+
