@@ -139,7 +139,7 @@ function plan(w){
   days[2]=raw(2,'box','Hyrox em Boarland (13h)','Treino de Hyrox na Boarland às 13h. Sem corrida de qualidade hoje: a corrida de qualidade desta semana é no domingo 6 dez.');
   days[5]=raw(5,'box',hybB[0]+' (opcional)','Sábado na Fronteira TT: salta esta sessão se estiveres fora, ou faz só se voltares com energia. '+hybB[1],'opt');
   days[6]=raw(6,'run','Corrida de qualidade (domingo)','Corrida de qualidade desta semana, movida para domingo 6 dez (no lugar da corrida longa). 10 min fácil, 20 a 25 min a ritmo confortável (RPE 6), 6 strides de 20 s. Termina com 5 min fácil.');
-  days[3]=raw(3,'box','Último PT (9h30) + Hyrox (11:45)','Último PT às 9h30 no Hive, já marcado. Às 11:45 tens Hyrox na Boarland (já na agenda): se as pernas pedirem, faz o Hyrox mais leve. Daqui para a frente não há mais PT.');
+  days[3]=raw(3,'box','Último PT (9h30) + cardio: ski e remo','Último PT às 9h30 no Hive (30 min, hipertrofia). Depois do PT, cardio leve: 20 a 25 min a ritmo moderado (esforço 6/10, consegues falar em frases curtas), a alternar 5 min de ski e 5 min de remo, 4 a 5 blocos. Opcional: últimos 2 blocos um pouco mais fortes, nunca no máximo. Remo: 20 a 24 strokes/min, damper 4 a 6. Ski: 28 a 34 strokes/min, resistência 4 a 6 (baixa um ponto se estiveres a forçar). Sem corrida nem intervalos hoje: Hive amanhã e corrida de qualidade no domingo. Daqui para a frente não há mais PT.');
  }
  if(w===4){
   const r4=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
@@ -285,4 +285,3 @@ addEventListener('hashchange',route);route();
 </script>
 </body>
 </html>
-
