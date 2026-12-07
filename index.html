@@ -66,9 +66,9 @@ const fmt = d => d.getDate()+' '+MONTHN[d.getMonth()].slice(0,3).toLowerCase();
 
 // Provas (confirma sempre datas e inscrições nos sites oficiais)
 const DEFAULT_RACES = [
- {id:'r12',date:'2026-12-19',name:'São Silvestre do Algarve (10,7 km)',where:'Albufeira (jardim junto à Câmara Municipal), 18h30',kind:'Estrada 10 km',role:'Ainda por inscrever. Sábado 19 dez, semana 3, uma semana antes da São Silvestre de Lisboa: corre a um ritmo controlado, sem prova a fundo.',url:'https://stopandgo.net/en/events/sao-silvestre-do-algarve-2026/prices'},
+ {id:'r12',date:'2026-12-19',name:'São Silvestre do Algarve (10,7 km)',where:'Albufeira (jardim junto à Câmara Municipal), 18h30',kind:'Estrada 10 km',role:'Inscrito. Sábado 19 dez, semana 3, uma semana antes da São Silvestre de Lisboa: corre a um ritmo controlado, sem prova a fundo.',url:'https://stopandgo.net/en/events/sao-silvestre-do-algarve-2026/prices'},
  {id:'r0',date:'2026-12-26',name:'LIDL São Silvestre de Lisboa',where:'Lisboa (Avenida da Liberdade)',kind:'Estrada 10 km',role:'Sábado à noite, 21h30. Semana 4 em descarga com afinação e semana 5 de recuperação.',url:'https://www.saosilvestredelisboa.com/site/?ln=pt'},
- {id:'r11',date:'2027-01-24',name:'Corrida das Fontes da Ericeira (10 km)',where:'Ericeira (hora e local exatos por confirmar)',kind:'Estrada 10 km',role:'Prova confirmada. Semana 8 (descarga): substitui a corrida longa de domingo, com afinação leve de quinta a sábado. Organização: Amigos do Atletismo de Mafra e CM Mafra, 1.ª edição.'},
+ {id:'r11',date:'2027-01-24',name:'Corrida das Fontes da Ericeira (10 km)',where:'Ericeira (hora e local exatos por confirmar)',kind:'Estrada 10 km',role:'Inscrito. Semana 8 (descarga): substitui a corrida longa de domingo, com afinação leve de quinta a sábado. Organização: Amigos do Atletismo de Mafra e CM Mafra, 1.ª edição.'},
  {id:'r9',date:'2027-02-07',name:'10 Km de Cascais',where:'Cascais (Baía), 8h30',kind:'Estrada 10 km',role:'Opcional. Semana 10, antes do teste de força da semana 13 e da viagem. Substitui a corrida longa de domingo.',url:'https://www.montepio.org/institucional/sala-de-imprensa/noticias/11-a-edicao-da-montepio-meia-maratona-de-cascais-inscricoes-abertas/'},
  {id:'r6',date:'2027-06-26',name:'ATHX Lisbon 2027',where:'FIL, Parque das Nações, Lisboa',kind:'ATHX (pares)',role:'OBJETIVO. 26 e 27 jun, escolher a heat. Pares: 275 € por dupla.',url:'https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt',main:true}
 ];
@@ -172,7 +172,7 @@ function plan(w){
   const al=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
   days[3]=al(3,'run','Algarve: corrida fácil','Quinta 17, ida para o Algarve. 30 a 40 min fácil, sem pesos (sem ginásio).');
   days[4]=al(4,'run','Algarve: corrida fácil + strides','Sexta 18: 25 a 30 min fácil + 4 strides de 20 s. Curto, para chegar fresco à prova. Sem pesos. Kits em Albufeira das 15h às 19h.');
-  days[5]=al(5,'race','São Silvestre do Algarve (10,7 km)','Sábado 19, partida às 18h30 junto à Câmara de Albufeira (kits 10h às 17h30). Aquecimento 10 a 15 min fáceis + 4 strides. Ritmo de 10 km controlado, sem ir a fundo: a São Silvestre de Lisboa é a 26. Volta à calma 5 min. Ainda por inscrever (até 17 dez, 13,50 €).');
+  days[5]=al(5,'race','São Silvestre do Algarve (10,7 km)','Sábado 19, partida às 18h30 junto à Câmara de Albufeira (kits 10h às 17h30). Aquecimento 10 a 15 min fáceis + 4 strides. Ritmo de 10 km controlado, sem ir a fundo: a São Silvestre de Lisboa é a 26. Volta à calma 5 min. Inscrito.');
  days[6]=al(6,'run','Corrida de recuperação','Domingo 20: 30 a 35 min muito fácil, sem strides, em vez da corrida longa. Regresso do Algarve.');
  }
  // Viagem Tailândia: 25 fev a 11 mar 2027 (voos Emirates, reserva X3J998)
