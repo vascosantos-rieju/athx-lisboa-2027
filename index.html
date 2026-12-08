@@ -70,6 +70,7 @@ const DEFAULT_RACES = [
  {id:'r0',date:'2026-12-26',name:'LIDL São Silvestre de Lisboa',where:'Lisboa (Avenida da Liberdade)',kind:'Estrada 10 km',role:'Sábado à noite, 21h30. Semana 4 em descarga com afinação e semana 5 de recuperação.',url:'https://www.saosilvestredelisboa.com/site/?ln=pt'},
  {id:'r11',date:'2027-01-24',name:'Corrida das Fontes da Ericeira (10 km)',where:'Ericeira (hora e local exatos por confirmar)',kind:'Estrada 10 km',role:'Inscrito. Semana 8 (descarga): substitui a corrida longa de domingo, com afinação leve de quinta a sábado. Organização: Amigos do Atletismo de Mafra e CM Mafra, 1.ª edição.'},
  {id:'r9',date:'2027-02-07',name:'10 Km de Cascais',where:'Cascais (Baía), 8h30',kind:'Estrada 10 km',role:'Opcional. Semana 10, antes do teste de força da semana 13 e da viagem. Substitui a corrida longa de domingo.',url:'https://www.montepio.org/institucional/sala-de-imprensa/noticias/11-a-edicao-da-montepio-meia-maratona-de-cascais-inscricoes-abertas/'},
+ {id:'r13',date:'2027-03-27',name:'Hybrid Day Santa Maria da Feira (Doubles Mixed)',where:'Europarque, Santa Maria da Feira (evento 26 e 27 mar)',kind:'Hybrid (pares mistos)',role:'Inscrito. Sábado 27 mar, semana 17. Prova de preparação a 3 meses do ATHX: treina a dupla, a transição entre estações e o ritmo. Semana 16 já é descarga e a 17 é de afinação.',url:'https://hybrid-day.com/s-m-feira-2027/'},
  {id:'r6',date:'2027-06-26',name:'ATHX Lisbon 2027',where:'FIL, Parque das Nações, Lisboa',kind:'ATHX (pares)',role:'OBJETIVO. 26 e 27 jun, escolher a heat. Pares: 275 € por dupla.',url:'https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt',main:true}
 ];
 const WEEK_OF = d => Math.floor((d-START)/(7*864e5))+1;
@@ -167,6 +168,22 @@ function plan(w){
   days[5]=fo(5,'run','Corrida: ativação pré-prova','Sábado 23 jan: 15 a 20 min fácil + 4 strides de 20 s. Prepara o equipamento e o dorsal.');
   days[6]=fo(6,'race','Corrida das Fontes da Ericeira (10 km)','Dia da prova, no lugar da corrida longa. Aquecimento 10 a 15 min fáceis + 4 strides. Corre ao ritmo de 10 km, controlado na primeira metade. Volta à calma 5 a 10 min. Confirma a hora de partida e o local no email da organização.');
  }
+ // Semana 17: Hybrid Day Santa Maria da Feira, sabado 27 mar (Doubles Mixed), afinacao
+ if(w===17){
+  const hd=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[0]=hd(0,'sg','Small group (Hive), meio esforço','Segunda 22: sessão habitual a meio esforço, sem séries pesadas de pernas.');
+  days[1]=hd(1,'run','Corrida: afinação Hybrid Day','10 min fácil, 4 x 400 m a ritmo de prova (RPE 7), pausa 90 s, 5 min fácil. Curto, sem fadiga.');
+  days[2]=hd(2,'box','Hyrox (Boarland): ensaio em dupla','Quarta 24: última sessão a sério. 15 a 20 min de circuito a ritmo de prova, se possível com a tua dupla, a treinar as trocas de estação. Sem ir à falha.');
+  days[3]=hd(3,'run','Corrida curta de ativação (opcional)','Quinta 25: 15 a 20 min fácil + 4 strides de 20 s. Só se te apetecer. Prepara o equipamento e a comida de prova.','opt');
+  days[4]=hd(4,'run','Descanso e viagem para Santa Maria da Feira','Sexta 26: sem treino. 10 min de mobilidade, hidrata-te, come hidratos. Dorme bem.');
+  days[5]=hd(5,'race','HYBRID DAY: Santa Maria da Feira (Doubles Mixed)','Sábado 27, Europarque. Aquecimento 10 a 15 min fáceis + mobilidade. Começa controlado, o ritmo de dupla é o que conta. Confirma a hora da tua wave e o briefing no email da organização.');
+  days[6]=hd(6,'run','Recuperação','Domingo 28: caminhada ou 20 min muito fácil, mais mobilidade. Sem corrida longa.');
+ }
+ if(w===18){
+  const hr=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[0]=hr(0,'sg','Small group (Hive), leve','Segunda 29: volta ao ritmo, sem ir ao limite. Recuperação do Hybrid Day.');
+  days[1]=hr(1,'run','Corrida fácil (recuperação)','30 a 35 min fácil, sem strides nem intervalos. Os intervalos voltam na semana seguinte.');
+ }
  // Algarve 17 a 20 dez: so corrida, sem pesos
  if(w===3){
   const al=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
@@ -200,7 +217,7 @@ const S = {done:JSON.parse(localStorage.getItem('athx_done')||'{}'),
  races:JSON.parse(localStorage.getItem('athx_races')||'null')||DEFAULT_RACES,
  notes:JSON.parse(localStorage.getItem('athx_notes')||'{}')};
 S.races=S.races.filter(r=>!['r1','r2','r3','r4','r5','r7','r8','r10'].includes(r.id));
-DEFAULT_RACES.filter(r=>['r9','r11','r12'].includes(r.id)&&!S.races.some(x=>x.id===r.id)).forEach(r=>S.races.push(r));
+DEFAULT_RACES.filter(r=>['r9','r11','r12','r13'].includes(r.id)&&!S.races.some(x=>x.id===r.id)).forEach(r=>S.races.push(r));
 S.races.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 if(!S.races.some(r=>r.id==='r0')){S.races.unshift(DEFAULT_RACES.find(r=>r.id==='r0'));S.races.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
 const save=()=>{localStorage.setItem('athx_done',JSON.stringify(S.done));localStorage.setItem('athx_races',JSON.stringify(S.races));localStorage.setItem('athx_notes',JSON.stringify(S.notes))};
