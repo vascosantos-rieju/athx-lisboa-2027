@@ -71,7 +71,7 @@ const DEFAULT_RACES = [
  {id:'r11',date:'2027-01-24',name:'Corrida das Fontes da Ericeira (10 km)',where:'Ericeira (hora e local exatos por confirmar)',kind:'Estrada 10 km',role:'Inscrito. Semana 8 (descarga): substitui a corrida longa de domingo, com afinação leve de quinta a sábado. Organização: Amigos do Atletismo de Mafra e CM Mafra, 1.ª edição.'},
  {id:'r9',date:'2027-02-07',name:'10 Km de Cascais',where:'Cascais (Baía), 8h30',kind:'Estrada 10 km',role:'Opcional. Semana 10, antes do teste de força da semana 13 e da viagem. Substitui a corrida longa de domingo.',url:'https://www.montepio.org/institucional/sala-de-imprensa/noticias/11-a-edicao-da-montepio-meia-maratona-de-cascais-inscricoes-abertas/'},
  {id:'r13',date:'2027-03-27',name:'Hybrid Day Santa Maria da Feira (Doubles Mixed)',where:'Europarque, Santa Maria da Feira (evento 26 e 27 mar)',kind:'Hybrid (pares mistos)',role:'Inscrito. Sábado 27 mar, semana 17. Prova de preparação a 3 meses do ATHX: treina a dupla, a transição entre estações e o ritmo. Semana 16 já é descarga e a 17 é de afinação.',url:'https://hybrid-day.com/s-m-feira-2027/'},
- {id:'r6',date:'2027-06-26',name:'ATHX Lisbon 2027',where:'FIL, Parque das Nações, Lisboa',kind:'ATHX (pares)',role:'OBJETIVO. 26 e 27 jun, escolher a heat. Pares: 275 € por dupla.',url:'https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt',main:true}
+ {id:'r6',date:'2027-06-26',name:'ATHX Lisbon 2027',where:'FIL, Parque das Nações, Lisboa',kind:'ATHX (pares)',role:'OBJETIVO. Inscrito: sábado 26 jun 2027, heat às 12:00. Pares: 275 € por dupla.',url:'https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt',main:true}
 ];
 const WEEK_OF = d => Math.floor((d-START)/(7*864e5))+1;
 
@@ -82,7 +82,7 @@ function phase(w){
  if(w<=21) return {k:'build',n:'Construção',c:'Intervalos, ritmo de prova, MetCon mais longos.'};
  if(w<=28) return {k:'spec',n:'Específica ATHX',c:'Simulações da prova: corrida 2,4 a 3 km + SkiErg, MetCon X completo, força em fadiga.'};
  if(w==29) return {k:'taper',n:'Afinação',c:'Volume baixa 40%, intensidade mantém-se.'};
- return {k:'race',n:'Semana da prova',c:'Prova sábado 26 (ou domingo 27, conforme a heat).'};
+ return {k:'race',n:'Semana da prova',c:'Prova sábado 26, heat às 12:00.'};
 }
 const deload = w => (w%4===0 && w<29) || w===5;
 const testWeek = w => (w===13||w===26);
@@ -128,8 +128,8 @@ function plan(w){
  days.push(slot(3,'box',hybB[0].replace('Hybrid B','Hyrox (Boarland)'),hybB[1]));
  if(k==='race'){
   days.push(slot(4,'run',...q));
-  days.push(slot(5,'race','ATHX LISBON, FIL','Dia da prova (ou domingo 27, conforme a heat). Confirma a heat, horário e check-in no email da organização.'));
-  days.push(slot(6,'race','ATHX LISBON, dia 2 / recuperação','Se a tua heat for domingo, é hoje. Caso contrário, caminhada e mobilidade.'));
+  days.push(slot(5,'race','ATHX LISBON, FIL','Dia da prova: a tua heat é às 12:00. Confirma o check-in e o horário de chegada no email da organização.'));
+  days.push(slot(6,'race','ATHX LISBON, dia 2 / recuperação','Recuperação: caminhada e mobilidade.'));
  } else {
   days.push(slot(4,'sg',...sgText));
   days.push(slot(5,'run','Corrida de sábado',dl?'25 a 30 min fácil (RPE 4), sem strides.':'35 a 40 min fácil (RPE 4 a 5) com 4 strides no fim. Por agora o sábado é corrida; quando o plano do coach chegar, volta a ser revisto.'));
@@ -291,7 +291,7 @@ function vRaces(){
 window.addRace=()=>{const n=rn.value.trim(),d=rd.value;if(!n||!d)return;S.races.push({id:'c'+Date.now(),name:n,date:d,where:rw.value,kind:'Personalizada',role:'',custom:true});save();vRaces()};
 window.delRace=id=>{S.races=S.races.filter(r=>r.id!==id);save();vRaces()};
 function vAthx(){
- $app.innerHTML=`<div class="card"><h2>ATHX Lisbon 2027</h2><p>26 e 27 jun 2027, Feira Internacional de Lisboa (FIL), Parque das Nações. Categorias ATHX, ATHX Pro, ATHX Lite. Individual ou pares (masculino, feminino, misto). Heat entre as 08:00 e as 18:00.</p>
+ $app.innerHTML=`<div class="card"><h2>ATHX Lisbon 2027</h2><p><b>A tua heat: sábado 26 jun 2027, 12:00.</b> Evento a 26 e 27 jun, Feira Internacional de Lisboa (FIL), Parque das Nações. Categorias ATHX, ATHX Pro, ATHX Lite. Individual ou pares (masculino, feminino, misto). Heat entre as 08:00 e as 18:00.</p>
  <p>Inscrição vista no site oficial: individual 150 €, pares 275 € (por dupla). <a href="https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt" target="_blank" rel="noopener">Página oficial</a></p></div>
  <div class="card"><h2>As zonas da prova</h2><table>
  <tr><td><b>Warm-Up</b><br><span class="note">30 min</span></td><td>Remo, Echo Bike, SkiErg, mobilidade.</td></tr>
@@ -316,7 +316,7 @@ function route(){
  const [,r='plan',a]=location.hash.split('/');
  nav(r);({plan:vPlan,calendar:vCal,races:vRaces,athx:vAthx,log:vLog}[r]||vPlan)(a);
 }
-document.getElementById('cd').textContent='Prova a 26 jun 2027 · '+Math.max(Math.ceil((RACE_DAY-today)/864e5),0)+' dias';
+document.getElementById('cd').textContent='Prova a 26 jun 2027, 12:00 · '+Math.max(Math.ceil((RACE_DAY-today)/864e5),0)+' dias';
 addEventListener('hashchange',route);route();
 </script>
 </body>
