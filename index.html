@@ -230,15 +230,34 @@ function plan(w){
 }
 
 // ---------- estado ----------
-const S = {done:JSON.parse(localStorage.getItem('athx_done')||'{}'),
- races:JSON.parse(localStorage.getItem('athx_races')||'null')||DEFAULT_RACES,
- notes:JSON.parse(localStorage.getItem('athx_notes')||'{}')};
+const DONE_KEY='athx_done_by_day';
+function readSaved(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+const key = s => iso(s.date);
+const checkDates = new Set(Array.from({length:WEEKS},(_,i)=>plan(i+1).days).flat().map(key));
+const record = v => v!==null && typeof v==='object' && !Array.isArray(v);
+function normalizeChecks(data){
+ const checks={};
+ if(record(data))for(const [k,v] of Object.entries(data)){
+  const d=k.slice(0,10);
+  if((v===1||v===true)&&checkDates.has(d)&&(k===d||k[10]==='-'))checks[d]=1;
+ }
+ return checks;
+}
+// Restore old checks by date without modifying the legacy data.
+const byDay=readSaved(DONE_KEY);
+const S = {done:normalizeChecks(record(byDay)?byDay:readSaved('athx_done')),
+ races:readSaved('athx_races')||DEFAULT_RACES,
+ notes:readSaved('athx_notes')||{}};
+let checkSaveFailed=false;
+function saveChecks(){
+ try{localStorage.setItem(DONE_KEY,JSON.stringify(S.done));checkSaveFailed=false;return true}
+ catch{checkSaveFailed=true;return false}
+}
 S.races=S.races.filter(r=>!['r1','r2','r3','r4','r5','r7','r8','r10'].includes(r.id));
 DEFAULT_RACES.filter(r=>['r9','r11','r12','r13'].includes(r.id)&&!S.races.some(x=>x.id===r.id)).forEach(r=>S.races.push(r));
 S.races.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
 if(!S.races.some(r=>r.id==='r0')){S.races.unshift(DEFAULT_RACES.find(r=>r.id==='r0'));S.races.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
-const save=()=>{localStorage.setItem('athx_done',JSON.stringify(S.done));localStorage.setItem('athx_races',JSON.stringify(S.races));localStorage.setItem('athx_notes',JSON.stringify(S.notes))};
-const key = s => iso(s.date)+'-'+s.type+'-'+s.title.slice(0,10);
+const save=()=>{localStorage.setItem('athx_races',JSON.stringify(S.races));localStorage.setItem('athx_notes',JSON.stringify(S.notes))};
 const today = new Date(); today.setHours(0,0,0,0);
 const curWeek = Math.min(WEEKS,Math.max(1,WEEK_OF(today)));
 
@@ -261,10 +280,10 @@ function weekCard(wk,open){
  }
  return h+'</div>';
 }
-window.tog=(k,v)=>{if(v)S.done[k]=1;else delete S.done[k];save();route()};
+window.tog=(k,v)=>{if(v)S.done[k]=1;else delete S.done[k];saveChecks();route()};
 function vPlan(arg){
  const open=parseInt(arg)||curWeek;
- let h='';
+ let h=checkSaveFailed?'<p class="note" role="alert">Não foi possível guardar os checks neste browser. Antes de fechar a página, faz uma cópia em <a href="#/log">Notas</a>.</p>':'';
  const dayN=Math.ceil((RACE_DAY-today)/864e5);
  const allDays=[];for(let w=1;w<=WEEKS;w++)plan(w).days.forEach(d=>{if(d.extra!=='opt'&&d.type!=='race')allDays.push(d)});
  const dn=allDays.filter(d=>S.done[key(d)]).length;
@@ -321,8 +340,30 @@ function vAthx(){
  ${['1RM Shoulder to overhead (kg)','2RM Agachamento (kg)','3RM Peso morto (kg)','Corrida 3 km (tempo)','Corrida 10 km (tempo)'].map((l,i)=>`<div class="row" style="margin-bottom:6px"><span style="flex:2">${l}</span><input type="text" style="flex:1" value="${S.notes['n'+i]||''}" onchange="S.notes['n${i}']=this.value;save()"></div>`).join('')}</div>
  <div class="card"><h2>Dupla</h2><p class="note">Escolher a categoria (masculino ou misto) e o parceiro até março. Treinar 1 sessão hybrid por semana juntos a partir de abril.</p></div>`;
 }
+window.exportChecks=()=>{
+ const field=document.getElementById('check-copy');
+ field.value=JSON.stringify({format:'road-to-athx-checks',version:1,checks:S.done});
+ field.focus();field.select();
+ document.getElementById('check-copy-status').textContent='Copia o texto selecionado e guarda-o nas Notas do iPhone.';
+};
+window.importChecks=()=>{
+ const status=document.getElementById('check-copy-status');
+ let copy;
+ try{copy=JSON.parse(document.getElementById('check-copy').value)}catch{}
+ if(!record(copy)||copy.format!=='road-to-athx-checks'||copy.version!==1||!record(copy.checks)||!Object.entries(copy.checks).every(([k,v])=>checkDates.has(k)&&v===1)){
+  status.textContent='Cópia inválida. Cola o texto completo que exportaste.';return;
+ }
+ S.done={...S.done,...copy.checks};
+ status.textContent=saveChecks()?'Cópia importada sem apagar os checks atuais.':'Não foi possível guardar os checks neste browser.';
+};
+window.resetAthx=()=>{
+ if(!confirm('Apagar todos os checks, provas adicionadas e notas?'))return;
+ for(const k of [DONE_KEY,'athx_done','athx_races','athx_notes'])localStorage.removeItem(k);
+ location.reload();
+};
 function vLog(){
- $app.innerHTML=`<div class="card"><h2>Notas</h2><textarea id="nt" rows="12" placeholder="Notas do coach, lesões, ideias...">${S.notes.free||''}</textarea><p><button onclick="S.notes.free=nt.value;save();this.textContent='Guardado'">Guardar</button> <button class="g" onclick="if(confirm('Apagar todos os ticks, provas adicionadas e notas?')){localStorage.clear();location.reload()}">Repor tudo</button></p><p class="note">Tudo fica guardado só neste browser/dispositivo.</p></div>`;
+ $app.innerHTML=`<div class="card"><h2>Notas</h2><textarea id="nt" rows="12" placeholder="Notas do coach, lesões, ideias...">${S.notes.free||''}</textarea><p><button onclick="S.notes.free=nt.value;save();this.textContent='Guardado'">Guardar</button> <button class="g" onclick="resetAthx()">Repor tudo</button></p><p class="note">Tudo fica guardado neste browser. Continua a abrir o site pelo mesmo atalho do iPhone: o Safari pode ter checks diferentes.</p></div>
+ <div class="card"><h2>Cópia dos checks</h2><p class="note">Para guardar uma cópia, toca em Exportar e copia o texto para as Notas do iPhone. Para recuperar, cola a cópia abaixo e toca em Importar. Isso não apaga os checks que já tens.</p><label for="check-copy">Texto da cópia</label><textarea id="check-copy" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><p class="row"><button onclick="exportChecks()">Exportar checks</button><button class="g" onclick="importChecks()">Importar checks</button></p><p class="note" id="check-copy-status" role="status"></p></div>`;
 }
 function route(){
  const [,r='plan',a]=location.hash.split('/');
