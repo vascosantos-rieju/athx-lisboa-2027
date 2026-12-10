@@ -71,6 +71,7 @@ const DEFAULT_RACES = [
  {id:'r11',date:'2027-01-24',name:'Corrida das Fontes da Ericeira (10 km)',where:'Ericeira (hora e local exatos por confirmar)',kind:'Estrada 10 km',role:'Inscrito. Semana 8 (descarga): substitui a corrida longa de domingo, com afinação leve de quinta a sábado. Organização: Amigos do Atletismo de Mafra e CM Mafra, 1.ª edição.'},
  {id:'r9',date:'2027-02-07',name:'10 Km de Cascais',where:'Cascais (Baía), 8h30',kind:'Estrada 10 km',role:'Opcional. Semana 10, antes do teste de força da semana 13 e da viagem. Substitui a corrida longa de domingo.',url:'https://www.montepio.org/institucional/sala-de-imprensa/noticias/11-a-edicao-da-montepio-meia-maratona-de-cascais-inscricoes-abertas/'},
  {id:'r13',date:'2027-03-27',name:'Hybrid Day Santa Maria da Feira (Doubles Mixed)',where:'Europarque, Santa Maria da Feira (evento 26 e 27 mar)',kind:'Hybrid (pares mistos)',role:'Inscrito. Sábado 27 mar, semana 17. Prova de preparação a 3 meses do ATHX: treina a dupla, a transição entre estações e o ritmo. Semana 16 já é descarga e a 17 é de afinação.',url:'https://hybrid-day.com/s-m-feira-2027/'},
+ {id:'r14',date:'2027-05-15',name:'DEKA FIT Teams Lisboa (Spartan DEKA)',where:'Parque das Nações, Lisboa (local exato por confirmar; horário preliminar das equipas 14:00 a 18:10)',kind:'Fitness racing (equipas)',role:'Inscrito com a Catarina (confirmação de 10 dez). Sábado 15 mai, semana 24, 6 semanas antes do ATHX. 10 zonas funcionais, bom teste de ritmo.',url:'https://pt.spartan.com/en/races/lisboa-2027'},
  {id:'r6',date:'2027-06-26',name:'ATHX Lisbon 2027',where:'FIL, Parque das Nações, Lisboa',kind:'ATHX (pares)',role:'OBJETIVO. Inscrito: sábado 26 jun 2027, heat às 12:00. Pares: 275 € por dupla.',url:'https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt',main:true}
 ];
 const WEEK_OF = d => Math.floor((d-START)/(7*864e5))+1;
@@ -183,6 +184,14 @@ function plan(w){
   days[4]=hd(4,'run','Descanso e viagem para Santa Maria da Feira','Sexta 26: sem treino. 10 min de mobilidade, hidrata-te, come hidratos. Dorme bem.');
   days[5]=hd(5,'race','HYBRID DAY: Santa Maria da Feira (Doubles Mixed)','Sábado 27, Europarque. Aquecimento 10 a 15 min fáceis + mobilidade. Começa controlado, o ritmo de dupla é o que conta. Confirma a hora da tua wave e o briefing no email da organização.');
   days[6]=hd(6,'run','Recuperação','Domingo 28: caminhada ou 20 min muito fácil, mais mobilidade. Sem corrida longa.');
+ }
+ // Semana 24: DEKA FIT Teams Lisboa, sabado 15 mai
+ if(w===24){
+  const dk=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[3]=dk(3,'box','Hyrox (Boarland): leve, afinação','Quinta 13: Hyrox em modo leve, 60 a 70% do esforço, sem séries até à falha. Prova no sábado.');
+  days[4]=dk(4,'run','Descanso ou ativação curta','Sexta 14: sem treino ou 15 min fácil + 4 strides. Mobilidade, hidrata-te, come hidratos.');
+  days[5]=dk(5,'race','DEKA FIT Teams Lisboa (com a Catarina)','Sábado 15, Parque das Nações. Horário preliminar das equipas 14:00 a 18:10, confirma a tua wave no email da organização. Aquecimento 10 a 15 min + mobilidade, começa controlado.');
+  days[6]=dk(6,'run','Recuperação','Domingo 16: caminhada ou 20 min muito fácil. Sem corrida longa.');
  }
  if(w===18){
   const hr=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
