@@ -5,47 +5,70 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Road to ATHX</title>
 <style>
-:root{--bg:#07080a;--card:#111317;--line:#262a31;--tx:#f4f5f7;--mut:#9aa1ad;--acc:#ff3b1f;--run:#2ec5ff;--box:#ff3b1f;--sg:#a98bff;--race:#f5ff1f;--ok:#2be37a}
+:root{--bg:#080808;--line:#37302c;--tx:#faf5f1;--mut:#b6aca6;--acc:#ff7626;--run:#59c8ff;--box:#ff7626;--sg:#b79bff;--race:#ffd45c;--ok:#2be37a;--nav-offset:64px;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg) repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 2px,transparent 2px 8px);color:var(--tx);font:15px/1.45 "Arial Narrow",Impact,"Helvetica Neue",Arial,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-header{padding:22px 16px 10px;max-width:980px;margin:auto;border-left:6px solid var(--race)}
+header{padding:22px 16px 14px;max-width:980px;margin:auto;border-left:6px solid var(--acc);background:radial-gradient(ellipse at 15% 0%,#342016,transparent 68%)}
 h1{margin:0;font-size:38px;line-height:.95;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.02em;font-family:Impact,"Arial Black","Arial Narrow",sans-serif}
-h1 em{font-style:italic;color:var(--race);display:block;font-size:52px}
-.sub{color:var(--race);font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;margin-top:8px}
+h1 em{font-style:italic;color:var(--acc);display:block;font-size:52px}
+.sub{color:#ffb07a;font-size:13px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;margin-top:8px}
 nav{position:sticky;top:0;background:rgba(7,8,10,.96);border-bottom:3px solid var(--acc);z-index:5}
-nav div{max-width:980px;margin:auto;display:flex;gap:4px;padding:8px 12px;overflow-x:auto}
-nav a{color:var(--mut);text-decoration:none;padding:8px 14px;white-space:nowrap;font-weight:900;text-transform:uppercase;letter-spacing:.08em;font-size:13px;transform:skewX(-12deg);border:1px solid var(--line)}
-nav a.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-.card{scroll-margin-top:62px}
+nav div{max-width:980px;margin:auto;display:flex;gap:5px;padding:8px 12px}
+nav a{display:grid;place-items:center;color:var(--tx);text-decoration:none;padding:8px 14px;min-height:42px;white-space:nowrap;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:13px;border:1px solid #52311f;background:#1d1510;border-radius:3px}
+nav a.on{background:var(--acc);color:#160d08;border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--race);outline-offset:2px}
+.card{scroll-margin-top:var(--nav-offset)}
 main{max-width:980px;margin:auto;padding:14px 12px 60px}
-.card{background:linear-gradient(180deg,#14171c,#0e1013);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:2px;padding:14px;margin-bottom:12px;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+.card{background:linear-gradient(150deg,#211813,#101010 52%);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:2px;padding:14px;margin-bottom:12px;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
 h2{font-size:19px;margin:0 0 8px;text-transform:uppercase;font-weight:900;font-style:italic;letter-spacing:.03em}
 h3{font-size:14px;margin:14px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em}
 .tag{display:inline-block;font-size:11px;padding:2px 8px;border:1px solid var(--acc);color:var(--tx);margin-right:4px;text-transform:uppercase;font-weight:800;letter-spacing:.06em;transform:skewX(-10deg)}
 .tag.race{border-color:var(--race);color:var(--race)}
 .run{color:var(--run)}.box{color:var(--box)}.sg{color:var(--sg)}.race{color:var(--race)}
 .week{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
-.bar{height:8px;background:#1b1f26;overflow:hidden;margin-top:8px;transform:skewX(-20deg)}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--race))}
+.bar{height:8px;background:#1b1f26;overflow:hidden;margin-top:8px;transform:skewX(-20deg)}.bar i{display:block;height:100%;background:linear-gradient(90deg,#e95613,#ffaf59)}
 .day{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .day:first-of-type{border-top:0}
 .d{min-width:54px;color:var(--mut);font-size:12px;text-transform:uppercase}.d b{display:block;color:var(--tx);font-size:17px;font-weight:900;font-style:italic}
 .day.done .t{opacity:.4;text-decoration:line-through}
-.day input{width:24px;height:24px;accent-color:var(--race);flex:none;margin-top:2px}
+.day input{width:24px;height:24px;accent-color:var(--acc);flex:none;margin-top:2px}
 .t b{display:block;text-transform:uppercase;letter-spacing:.03em;font-weight:900}.t span{color:var(--mut);font-size:13px}
-.cur{outline:2px solid var(--race);outline-offset:1px}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cur{border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .grid .h{color:var(--race);font-size:11px;text-align:center;font-weight:900;text-transform:uppercase}
 .c{min-height:54px;background:#0b0d10;border:1px solid #1a1d23;padding:3px;font-size:11px;position:relative}
 .c.o{opacity:.2}.c.today{outline:2px solid var(--race)}.c .n{color:var(--mut);font-weight:800}
 .dot{display:inline-block;width:10px;height:10px;transform:skewX(-15deg);margin:1px 1px 0 0}
 .dot.run{background:var(--run)}.dot.box{background:var(--box)}.dot.sg{background:var(--sg)}.dot.race{background:var(--race)}
-.c .rl{display:block;color:var(--race);font-size:10px;line-height:1.1;margin-top:2px;font-weight:900;text-transform:uppercase}
+.c .rl{display:block;color:var(--race);font-size:10px;line-height:1.15;margin-top:2px;font-weight:900;text-transform:uppercase;overflow-wrap:anywhere}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}th{color:var(--race);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
 input[type=text],input[type=date],select,textarea{background:#07080a;color:var(--tx);border:1px solid var(--line);border-radius:2px;padding:8px;font:inherit;width:100%}
-button{background:var(--acc);border:0;color:#fff;border-radius:2px;padding:9px 16px;font:inherit;font-weight:900;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;transform:skewX(-10deg)}button.g{background:var(--line)}
+button{background:var(--acc);border:0;color:#160d08;border-radius:2px;padding:9px 16px;font:inherit;font-weight:900;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;transform:skewX(-10deg)}button.g{background:var(--line);color:var(--tx)}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
-a{color:var(--race)}.note{color:var(--mut);font-size:13px}
-.stat{display:flex;gap:8px;flex-wrap:wrap}.stat div{flex:1;min-width:90px;background:#0b0d10;border-bottom:3px solid var(--race);padding:10px;text-align:center;text-transform:uppercase;font-size:11px;letter-spacing:.06em;color:var(--mut)}.stat b{display:block;font-size:32px;font-style:italic;font-weight:900;color:var(--tx);font-family:Impact,"Arial Black",sans-serif;letter-spacing:0}
+a{color:#ffad76}.note{color:var(--mut);font-size:13px}
+.stat{display:flex;gap:8px;flex-wrap:wrap}.stat div{flex:1;min-width:90px;background:#0b0d10;border-bottom:3px solid var(--acc);padding:10px;text-align:center;text-transform:uppercase;font-size:11px;letter-spacing:.06em;color:var(--mut)}.stat b{display:block;font-size:32px;font-style:italic;font-weight:900;color:var(--tx);font-family:Impact,"Arial Black",sans-serif;letter-spacing:0}
+.section-kicker{margin:0 0 5px;font-size:11px;font-weight:900;letter-spacing:.15em;text-transform:uppercase;color:var(--acc)}
+.race-hero h2{font-size:clamp(26px,5vw,37px);line-height:1.08;text-wrap:balance}
+.race-hero p:last-child{margin-bottom:0}
+.race-name{color:var(--acc);overflow-wrap:anywhere}
+.race-meta{color:var(--mut);font-size:13px;margin:4px 0}
+.race-list{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.race-item{display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;padding:12px;background:#101010;border-left:3px solid var(--acc)}
+.race-item time{font-weight:800;color:#ffb07a}
+.race-item h3{margin:0;font-size:16px;letter-spacing:normal;text-transform:none}
+.station-list{list-style:none;margin:12px 0;padding:0}
+.station-list li{display:grid;grid-template-columns:30px minmax(0,1fr) max-content;align-items:center;gap:8px;min-height:47px;padding:8px 0;border-top:1px solid var(--line)}
+.station-no{color:var(--acc);font-size:14px;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums}
+.station-qty{color:#ffbc90;text-align:right;font-size:13px;font-weight:800}
+.race-links{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+@media(max-width:640px){
+ :root{--nav-offset:112px}
+ nav div{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));padding:7px 10px}
+ nav a{grid-column:span 3;padding:5px 2px;min-height:44px;font-size:clamp(10px,3.1vw,13px);letter-spacing:.02em}
+ nav a:nth-child(-n+3){grid-column:span 4}
+ .race-item{grid-template-columns:minmax(0,1fr);gap:4px}
+ .c{min-height:53px;padding:2px}
+}
 </style>
 </head>
 <body>
@@ -69,9 +92,9 @@ const DEFAULT_RACES = [
  {id:'r12',date:'2026-12-19',name:'São Silvestre do Algarve (10,7 km)',where:'Albufeira (jardim junto à Câmara Municipal), 18h30',kind:'Estrada 10 km',role:'Inscrito. Sábado 19 dez, semana 3, uma semana antes da São Silvestre de Lisboa: corre a um ritmo controlado, sem prova a fundo.',url:'https://stopandgo.net/en/events/sao-silvestre-do-algarve-2026/prices'},
  {id:'r0',date:'2026-12-26',name:'LIDL São Silvestre de Lisboa',where:'Lisboa (Avenida da Liberdade)',kind:'Estrada 10 km',role:'Sábado à noite, 21h30. Semana 4 em descarga com afinação e semana 5 de recuperação.',url:'https://www.saosilvestredelisboa.com/site/?ln=pt'},
  {id:'r11',date:'2027-01-24',name:'Corrida das Fontes da Ericeira (10 km)',where:'Ericeira (hora e local exatos por confirmar)',kind:'Estrada 10 km',role:'Inscrito. Semana 8 (descarga): substitui a corrida longa de domingo, com afinação leve de quinta a sábado. Organização: Amigos do Atletismo de Mafra e CM Mafra, 1.ª edição.'},
- {id:'r13',date:'2027-03-27',name:'Hybrid Day Santa Maria da Feira (Doubles Mixed)',where:'Europarque, Santa Maria da Feira (evento 26 e 27 mar)',kind:'Hybrid (pares mistos)',role:'Inscrito. Sábado 27 mar, semana 17. Prova de preparação a 3 meses do ATHX: treina a dupla, a transição entre estações e o ritmo. Semana 16 já é descarga e a 17 é de afinação.',url:'https://hybrid-day.com/s-m-feira-2027/'},
- {id:'r14',date:'2027-05-15',name:'DEKA FIT Teams Lisboa (Spartan DEKA)',where:'Parque das Nações, Lisboa (local exato por confirmar; horário preliminar das equipas 14:00 a 18:10)',kind:'Fitness racing (equipas)',role:'Inscrito com a Catarina (confirmação de 10 dez). Sábado 15 mai, semana 24, 6 semanas antes do ATHX. 10 zonas funcionais, bom teste de ritmo.',url:'https://pt.spartan.com/en/races/lisboa-2027'},
- {id:'r6',date:'2027-06-26',name:'ATHX Lisbon 2027',where:'FIL, Parque das Nações, Lisboa',kind:'ATHX (pares)',role:'OBJETIVO. Inscrito: sábado 26 jun 2027, heat às 12:00. Pares: 275 € por dupla.',url:'https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt',main:true}
+ {id:'r13',date:'2027-03-27',short:'Hybrid Day',tab:'hybrid',name:'Hybrid Day Santa Maria da Feira (Doubles Mixed)',where:'Europarque, Santa Maria da Feira (evento 26 e 27 mar)',kind:'Hybrid (pares mistos)',role:'Inscrito. Sábado 27 mar, semana 17. Prova de preparação a 3 meses do ATHX: treina a dupla, a transição entre estações e o ritmo. Semana 16 já é descarga e a 17 é de afinação.',url:'https://hybrid-day.com/s-m-feira-2027/'},
+ {id:'r14',date:'2027-05-15',short:'DEKA FIT',tab:'deka',name:'DEKA FIT Teams Lisboa (Spartan DEKA)',where:'Pala do Pavilhão de Portugal, Parque das Nações, Lisboa',kind:'Fitness racing (equipas)',role:'Inscrito com a Catarina (confirmação de 10 dez). Sábado 15 mai, semana 24, 6 semanas antes do ATHX. 10 zonas funcionais, bom teste de ritmo.',url:'https://pt.spartan.com/en/races/lisboa-2027'},
+ {id:'r6',date:'2027-06-26',short:'ATHX',tab:'athx',name:'ATHX Lisbon 2027',where:'FIL, Parque das Nações, Lisboa',kind:'ATHX (pares)',role:'OBJETIVO. Inscrito: sábado 26 jun 2027, heat às 12:00. Pares: 275 € por dupla.',url:'https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt',main:true}
 ];
 const WEEK_OF = d => Math.floor((d-START)/(7*864e5))+1;
 
@@ -245,18 +268,17 @@ function normalizeChecks(data){
 }
 // Restore old checks by date without modifying the legacy data.
 const byDay=readSaved(DONE_KEY);
+// Official entries always come from the current plan. Keep local additions, not old snapshots of official data.
+const localRaces=readSaved('athx_races');
+const customRaces=Array.isArray(localRaces)?localRaces.filter(r=>r?.custom===true&&typeof r.id==='string'&&/^c\d+$/.test(r.id)&&typeof r.name==='string'&&typeof r.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)):[];
 const S = {done:normalizeChecks(record(byDay)?byDay:readSaved('athx_done')),
- races:readSaved('athx_races')||DEFAULT_RACES,
+ races:[...DEFAULT_RACES,...customRaces].sort((a,b)=>a.date.localeCompare(b.date)),
  notes:readSaved('athx_notes')||{}};
 let checkSaveFailed=false;
 function saveChecks(){
  try{localStorage.setItem(DONE_KEY,JSON.stringify(S.done));checkSaveFailed=false;return true}
  catch{checkSaveFailed=true;return false}
 }
-S.races=S.races.filter(r=>!['r1','r2','r3','r4','r5','r7','r8','r10'].includes(r.id));
-DEFAULT_RACES.filter(r=>['r9','r11','r12','r13'].includes(r.id)&&!S.races.some(x=>x.id===r.id)).forEach(r=>S.races.push(r));
-S.races.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-if(!S.races.some(r=>r.id==='r0')){S.races.unshift(DEFAULT_RACES.find(r=>r.id==='r0'));S.races.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
 const save=()=>{localStorage.setItem('athx_races',JSON.stringify(S.races));localStorage.setItem('athx_notes',JSON.stringify(S.notes))};
 const today = new Date(); today.setHours(0,0,0,0);
 const curWeek = Math.min(WEEKS,Math.max(1,WEEK_OF(today)));
@@ -265,7 +287,8 @@ function raceFor(d){return S.races.filter(r=>r.date===iso(d))}
 
 // ---------- vistas ----------
 const $app=document.getElementById('app');
-function nav(r){document.getElementById('nav').innerHTML=[['plan','Plano'],['calendar','Calendário'],['races','Provas'],['athx','ATHX'],['log','Notas']].map(([h,t])=>`<a href="#/${h}" class="${r===h?'on':''}">${t}</a>`).join('')}
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function nav(r){document.getElementById('nav').innerHTML=[['plan','Plano'],['calendar','Calendário'],['races','Provas'],['athx','ATHX'],['deka','DEKA FIT'],['hybrid','Hybrid Day'],['log','Notas']].map(([h,t])=>`<a href="#/${h}"${r===h?' class="on" aria-current="page"':''}>${t}</a>`).join('')}
 function weekCard(wk,open){
  const total=wk.days.filter(d=>d.extra!=='opt').length, dn=wk.days.filter(d=>d.extra!=='opt'&&S.done[key(d)]).length;
  const isCur=wk.w===curWeek;
@@ -273,7 +296,7 @@ function weekCard(wk,open){
  if(open){
   h+=`<p class="note">${wk.p.c}</p>`;
   wk.days.forEach((d,i)=>{
-   const rc=raceFor(d.date).filter(r=>!r.main).map(r=>`<span class="tag race">${r.name}</span>`).join('');
+   const rc=raceFor(d.date).filter(r=>!r.main).map(r=>`<span class="tag race">${esc(r.name)}</span>`).join('');
    const k=key(d);
    h+=`<div class="day ${S.done[k]?'done':''}"><input type="checkbox" ${S.done[k]?'checked':''} onchange="tog('${k}',this.checked)"><div class="d"><b>${DAYN[i]}</b>${fmt(d.date)}</div><div class="t"><b class="${d.type}">${d.title}${d.extra==='opt'?' <span class="tag">opcional</span>':''}</b><span>${d.desc}</span><div>${rc}</div></div></div>`;
   });
@@ -298,29 +321,42 @@ function vCal(arg){
  for(let m=0;m<8;m++){
   const first=new Date(2026,11+m,1),y=first.getFullYear(),mo=first.getMonth();
   const off=(first.getDay()+6)%7, dim=new Date(y,mo+1,0).getDate();
-  h+=`<div class="card"><h2>${MONTHN[mo]} ${y}</h2><div class="grid">`+DAYN.map(d=>`<div class="h">${d}</div>`).join('');
+  h+=`<div class="card" id="month-${iso(first).slice(0,7)}"><h2>${MONTHN[mo]} ${y}</h2><div class="grid">`+DAYN.map(d=>`<div class="h">${d}</div>`).join('');
   for(let i=0;i<off;i++)h+='<div class="c o"></div>';
   for(let d=1;d<=dim;d++){
    const dt=new Date(y,mo,d),w=WEEK_OF(dt);let dots='';
    if(w>=1&&w<=WEEKS){const p=plan(w),s=p.days[(dt.getDay()+6)%7];if(s){dots+=`<i class="dot ${s.type}"></i>`}}
-   const rs=raceFor(dt).map(r=>`<span class="rl">${r.main?'ATHX':r.name.split(' ')[0]+' '+(r.name.split(' ')[1]||'')}</span>`).join('');
-   h+=`<div class="c ${iso(dt)===iso(today)?'today':''}" ${w>=1&&w<=WEEKS?`onclick="location.hash='#/plan/${w}'" style="cursor:pointer"`:''}><span class="n">${d}</span><br>${dots}${rs}</div>`;
+   const rs=raceFor(dt).map(r=>`<span class="rl" title="${esc(r.name)}">${esc(r.short||r.name.split(' ').slice(0,2).join(' '))}</span>`).join('');
+   h+=`<div data-date="${iso(dt)}" class="c ${iso(dt)===iso(today)?'today':''}" ${w>=1&&w<=WEEKS?`onclick="location.hash='#/plan/${w}'" style="cursor:pointer"`:''}><span class="n">${d}</span><br>${dots}${rs}</div>`;
   }
   h+='</div></div>';
  }
  $app.innerHTML=h;
+ if(arg&&/^\d{4}-\d{2}$/.test(arg))document.getElementById('month-'+arg)?.scrollIntoView({block:'start'});
 }
 function vRaces(){
  let rs=[...S.races].sort((a,b)=>a.date.localeCompare(b.date));
- let h='<div class="card"><h2>Provas de corrida e objetivo</h2><p class="note">Datas dos sites das organizações e imprensa, em novembro 2026. Confirma sempre antes de te inscreveres.</p><table><tr><th>Data</th><th>Prova</th><th>Papel no plano</th></tr>';
- rs.forEach(r=>{const dt=new Date(r.date+'T12:00');h+=`<tr><td>${DAYN[(dt.getDay()+6)%7]} ${fmt(dt)}</td><td><b class="${r.main?'race':''}">${r.name}</b><br><span class="note">${r.where} · ${r.kind}</span>${r.url?` · <a href="${r.url}" target="_blank" rel="noopener">fonte</a>`:''}</td><td class="note">${r.role||''}<br>${r.custom?`<a href="#/races" onclick="delRace('${r.id}');return false">remover</a>`:''}</td></tr>`});
- h+='</table></div>';
+ let h='<div class="card"><p class="section-kicker">Calendário de competição</p><h2>Provas</h2><ul class="race-list">';
+ rs.forEach(r=>{const dt=new Date(r.date+'T12:00');h+=`<li class="race-item"><time datetime="${r.date}">${DAYN[(dt.getDay()+6)%7]} ${fmt(dt)}</time><div><h3 class="race-name">${esc(r.name)}</h3><p class="race-meta">${esc(r.where)} · ${esc(r.kind)}</p><p class="race-meta">${esc(r.role)}</p><div class="race-links">${r.tab?`<a href="#/${r.tab}">Ver estações</a>`:''}${r.url&&!r.custom?`<a href="${r.url}" target="_blank" rel="noopener">Página oficial</a>`:''}${r.custom?`<button class="g" onclick="delRace('${r.id}')">Remover</button>`:''}</div></div></li>`});
+ h+='</ul></div>';
  h+=`<div class="card"><h2>Adicionar prova</h2><div class="row"><input type="text" id="rn" placeholder="Nome"><input type="date" id="rd"><input type="text" id="rw" placeholder="Local"></div><p><button onclick="addRace()">Adicionar</button></p></div>`;
  h+=`<div class="card"><h2>Ainda sem data confirmada</h2><p class="note">HYROX Lisboa 2027: sem data oficial vista. Em 2026 foi de 1 a 3 de maio, por isso pode repetir-se por volta de 30 abr a 2 mai (é só uma previsão de um blog). Se entrares, é o teste ideal 8 semanas antes do ATHX.</p></div>`;
  $app.innerHTML=h;
 }
 window.addRace=()=>{const n=rn.value.trim(),d=rd.value;if(!n||!d)return;S.races.push({id:'c'+Date.now(),name:n,date:d,where:rw.value,kind:'Personalizada',role:'',custom:true});save();vRaces()};
 window.delRace=id=>{S.races=S.races.filter(r=>r.id!==id);save();vRaces()};
+const RACE_GUIDES={
+ deka:{id:'r14',category:'Equipas de 2',intro:'10 zonas. Antes de cada zona, percorrem-se 500 m, num total de 5 km no percurso.',dupla:'Correm juntos os primeiros e os últimos 500 m. Nas outras corridas podem dividir o percurso. Nas zonas, dividem o trabalho com um atleta de cada vez.',note:'As quantidades abaixo são o total da equipa. Confirma as cargas e a hora da tua partida no briefing da organização.',rules:'https://assets.ctfassets.net/1bk7n9wtl2gh/2CMySBOoziyyaGJsDRHEVr/102075c23659cc7d0fd4463bca91029a/DEKA_Rules_of_Competition_v20260915.pdf',stations:[
+ ['Afundos atrás alternados com carga','30 reps'],['Remo','500 m'],['Passagens por cima da caixa (a subir ou a saltar)','20 reps'],['Abdominais com lançamento de bola medicinal','25 reps'],['SkiErg','500 m'],['Farmer’s carry (transporte de pesos)','100 m'],['Air Bike','25 cal'],['Dead ball por cima da barra','20 reps'],['Trenó magnético: empurrar e puxar','100 m'],['Burpees com peso (RAM)','20 reps']]},
+ hybrid:{id:'r13',category:'Doubles Mixed',intro:'8 estações, cada uma precedida de cerca de 1 km de corrida. A organização pode ajustar a distância do percurso.',dupla:'Correm os dois juntos e dividem o trabalho nas estações, um de cada vez. Para começar uma estação, o parceiro tem de estar a 1 m ou menos.',note:'As quantidades são o total da estação. Consulta o regulamento e o briefing para as cargas e as regras das trocas.',rules:'https://league.hybrid-day.com/docs/regulamentos/2026-2027/Regulamento_HybridDay_PT.pdf',stations:[
+ ['SkiErg','1.000 m'],['Sled push (empurrar o trenó)','50 m'],['Sled pull (puxar o trenó)','50 m'],['Burpees com salto em comprimento','80 m'],['Remo','1.000 m'],['Farmer’s carry (transporte de pesos)','200 m'],['Afundos a andar com saco','100 m'],['Wall balls','100 reps']]}
+};
+function vGuide(tab){
+ const g=RACE_GUIDES[tab],r=DEFAULT_RACES.find(r=>r.id===g.id),dt=new Date(r.date+'T12:00');
+ const title=tab==='deka'?'DEKA FIT Teams Lisboa':'Hybrid Day Santa Maria da Feira';
+ $app.innerHTML=`<section class="card race-hero"><p class="section-kicker">${g.category} · ${DAYN[(dt.getDay()+6)%7]} ${fmt(dt)} ${dt.getFullYear()}</p><h2>${title}</h2><p class="race-meta">${r.where}</p><p>${g.intro}</p><p class="race-meta">${g.dupla}</p><p class="race-links"><a href="${r.url}" target="_blank" rel="noopener">Página oficial</a><a href="#/calendar/${r.date.slice(0,7)}">Ver no calendário</a></p></section>
+ <section class="card"><h2>${tab==='deka'?'As 10 zonas':'As 8 estações'}</h2><ol class="station-list">${g.stations.map(([label,qty],i)=>`<li><span class="station-no" aria-hidden="true">${String(i+1).padStart(2,'0')}</span><b>${label}</b><span class="station-qty">${qty}</span></li>`).join('')}</ol><p class="note">${g.note} <a href="${g.rules}" target="_blank" rel="noopener">Regulamento oficial</a>.</p></section>`;
+}
 function vAthx(){
  $app.innerHTML=`<div class="card"><h2>ATHX Lisbon 2027</h2><p><b>A tua heat: sábado 26 jun 2027, 12:00.</b> Evento a 26 e 27 jun, Feira Internacional de Lisboa (FIL), Parque das Nações. Categorias ATHX, ATHX Pro, ATHX Lite. Individual ou pares (masculino, feminino, misto). Heat entre as 08:00 e as 18:00.</p>
  <p>Inscrição vista no site oficial: individual 150 €, pares 275 € (por dupla). <a href="https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt" target="_blank" rel="noopener">Página oficial</a></p></div>
@@ -367,7 +403,9 @@ function vLog(){
 }
 function route(){
  const [,r='plan',a]=location.hash.split('/');
- nav(r);({plan:vPlan,calendar:vCal,races:vRaces,athx:vAthx,log:vLog}[r]||vPlan)(a);
+ nav(r);
+ if(r!=='plan')window.scrollTo(0,0);
+ ({plan:vPlan,calendar:vCal,races:vRaces,athx:vAthx,deka:()=>vGuide('deka'),hybrid:()=>vGuide('hybrid'),log:vLog}[r]||vPlan)(a);
 }
 document.getElementById('cd').textContent='Prova a 26 jun 2027, 12:00 · '+Math.max(Math.ceil((RACE_DAY-today)/864e5),0)+' dias';
 addEventListener('hashchange',route);route();
