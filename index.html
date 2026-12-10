@@ -148,6 +148,10 @@ function plan(w){
   days[1]=s2(1,'sg','Small group (Hive)','Terça 8: small group no Hive em vez da corrida progressivo + strides, como decidiste no dia. A corrida de qualidade desta semana ficou por fazer; se quiseres recuperá-la, troca a corrida fácil de sábado por ela.');
   days[2]=s2(2,'box','Hyrox em Boarland (13h): Taper Session','Quarta 9, aula Hybrid Training das 13h com o Filipe (WOD na Fitrack): Taper Session, suave e contínua. Aquecimento: 3 min de trote fácil, 10 lunges, 10 glute bridges, 10 bird dogs (esq+dir=1), 10 air squats, 10 good mornings; depois 2 voltas de 15 s bike, 3 Russian KB swings, 15 s sled drag, 15 s bike, 3 glute bridges com pausa no topo, 15 s hollow hold, com 1 min de descanso entre voltas, a subir para o ritmo e a carga do treino. WOD: AMRAP de 30 min a ritmo fácil, 60 a 70% da FC máxima: 90 s de bike, 10 Russian kettlebell swings, 30 s de sled drag (carga que permita movimento contínuo), 90 s de bike, 10 glute bridges com pausa de 1 s no topo, 30 s de hollow body hold. O objetivo é completar as rondas, não o ritmo: mantém RPE 4 a 5. Nota do box: fim do taper deles com uma sessão fácil de 30 min.');
  }
+ if(w===2){
+ const th=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+ days[3]=th(3,'box','Força + SkiErg e bicicleta (10 dez)','Quinta 10 dez: treino de força (RPE 6 a 7): Chest Supported Dumbbell Row, 3 x 10 com 20 a 22 kg por haltere; Lat Pulldown, 3 x 10 a 12 com 45 a 50 kg; Single Arm Ground to Overhead, 2 x 5 por braço com 12 kg; Dumbbell Chest Press, 2 x 10 com 20 kg por haltere; Face Pull, 2 x 15 com 15 a 20 kg; Triceps Pushdown, 2 x 12 com 20 a 25 kg. Cardio adicional: 20 min de SkiErg (4 417 m) e 40 min de bicicleta (15 780 m). Não foi ao Hyrox na Boarland hoje.');
+ }
  if(w===4){
   const r4=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
   days[1]=r4(1,'run','Corrida: afinação São Silvestre','10 min fácil, 4 x 400 m a ritmo de 10 km (RPE 7), pausa 90 s, 5 min fácil. Curto, sem fadiga.');
