@@ -83,12 +83,259 @@ a{color:#ffad76}.note{color:var(--mut);font-size:13px}
  .c{min-height:53px;padding:2px}
 }
 .ath-fields{margin:8px 0}.ath-fields label,.ath-lifts label{min-width:135px}.ath-lifts .row{margin:6px 0}.ath-entry{border-top:1px solid var(--line);padding:10px 0}.ath-wrap{white-space:pre-wrap;overflow-wrap:anywhere}.ath-table{overflow-x:auto}.ath-table td{overflow-wrap:anywhere}.ath-table th:first-child{min-width:58px}.ath-fields label{flex-basis:180px}.day .t{min-width:0;overflow-wrap:anywhere}.day-spacer{width:24px;flex:none;margin:2px 4px 0}.day.done .t a{display:inline-block;opacity:1}.day.done .t{opacity:1;text-decoration:none}.day.done .t b,.day.done .t>span{opacity:.4;text-decoration:line-through}.ath-labels{margin-top:6px}.ath-labels .tag{margin-bottom:4px}details>summary{cursor:pointer}.card label>input,.card label>select,.card label>textarea{margin:3px 0}.t .race-links{margin-top:6px}
+.daily-quote{margin:13px 0 0;padding:9px 0 1px;border-top:1px solid var(--line)}
+.daily-quote-label{margin:0 0 3px;color:#ffb07a;font-size:10px;letter-spacing:.13em;font-weight:900;text-transform:uppercase}
+.daily-quote blockquote,.daily-quote blockquote p{margin:0}
+.daily-quote blockquote{max-width:54ch;color:var(--tx);font-size:clamp(16px,3.9vw,20px);line-height:1.25;font-style:italic;font-weight:800;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
-<header><h1>Road to <em>ATHX</em></h1></header>
+<header><h1>Road to <em>ATHX</em></h1>
+ <div class="daily-quote" id="daily-quote" hidden>
+  <p class="daily-quote-label">Frase do dia</p>
+  <blockquote><p id="daily-quote-text" lang="en"></p></blockquote>
+ </div>
+</header>
 <nav><a class="countdown" id="cd" href="#/races"></a><div id="nav"></div></nav>
 <main id="app"></main>
+<script>
+// Standalone: no dependency on the training app, network or browser storage.
+(() => {
+ const lines = [
+   "If no one sees the work, do it exactly the same.",
+   "The cold has no opinion. Lace up.",
+   "Your excuses know the route. Take it without them.",
+   "The hill won't get shorter while you stand at the bottom.",
+   "A promise to yourself still counts when nobody heard it.",
+   "You can't build a backbone on applause.",
+   "The finish has lights. This morning doesn't. Train anyway.",
+   "Leave something in the tank. You'll need it tomorrow.",
+   "No camera. No crowd. No change of standards.",
+   "Don't call it bad luck if you keep leaving it to chance.",
+   "On race day, your calendar testifies.",
+   "Make the easy pace look deliberate, not accidental.",
+   "When the whistle goes, nobody asks how motivated you were.",
+   "The floor doesn't care who you were yesterday. Get off it.",
+   "You have one job on a rest day. Don't fail it out of pride.",
+   "Nerves can ride along. They don't get the wheel.",
+   "You can change the plan. Stop changing the promise.",
+   "Put your name on the last rep, not the first excuse.",
+   "Some mornings, getting out the door is the heaviest lift.",
+   "If you need a witness, use the training log.",
+   "Don't let a bad split decide how you run the next one.",
+   "The hardest person to impress should be the one who sees the whole session.",
+   "A river doesn't argue with a rock. It wears it down.",
+   "The result isn't overdue. The work is.",
+   "You don't get to choose the weather. You get to choose the kit.",
+   "You can be hungry for more and still stick to the plan.",
+   "The bar doesn't care how well you talked about lifting it.",
+   "Keep the promise small enough to keep on a bad day.",
+   "You won't find your pace by chasing someone else's.",
+   "The version of you who quits early always has a convincing story.",
+   "Don't save your best standards for days you feel good.",
+   "You can lose a session without losing the week.",
+   "You bought the shoes. The road is still waiting.",
+   "What you practice under calm is what you get under pressure.",
+   "The first mile doesn't need a speech.",
+   "Finish the warm-up before you decide what kind of day this is.",
+   "Don't let one missed session write the next three.",
+   "A clean rep is worth more than a loud one.",
+   "The stopwatch can't measure every win. Keep working.",
+   "Get better at the bits you'd rather edit out of the video.",
+   "Run the mile you're in. The next one can wait.",
+   "Effort gets cheaper when you stop haggling with it.",
+   "If it only works on a perfect week, it doesn't work yet.",
+   "Stop renting your effort from your mood.",
+   "Nobody gives you back the mornings you traded for an excuse.",
+   "The clock starts whether you feel ready or not.",
+   "Your recovery isn't time off the job. It's part of the job.",
+   "Don't count the session until you've done the quiet bits too.",
+   "A shortcut that skips the work only takes you somewhere else.",
+   "Tomorrow will ask what you did, not what you meant to do.",
+   "Learn to breathe before you learn to panic.",
+   "You don't need a fresh start every time the week gets ugly.",
+   "The weather can change your route, not your word.",
+   "The hardest mile to explain is the one you never started.",
+   "Don't make your partner carry a corner you never trained.",
+   "Put the stopwatch down long enough to learn what steady feels like.",
+   "Don't mistake a sore ego for a hurt body, or the other way around.",
+   "Move the work forward an inch if a mile isn't there.",
+   "There is no race-day switch for habits you never built.",
+   "Let your feet answer before your head starts debating.",
+   "Eight good weeks beat one heroic Tuesday.",
+   "A missed target is a note in the log, not a verdict.",
+   "Thin excuses still cast a long shadow.",
+   "Stop testing your ceiling every time you train your floor.",
+   "If the last minute gets messy, give it one clean breath.",
+   "Be the partner who makes the handoff easier.",
+   "If all you can control is your next step, give it your full attention.",
+   "Write down what happened. Leave out the alibi.",
+   "You can respect the hill without granting it a vote.",
+   "Keep the door to tomorrow open. Train like you plan to come back.",
+   "No one is coming to do your half.",
+   "Slow enough to finish. Stubborn enough to start.",
+   "If you keep rearranging the plan, check what you're trying not to do.",
+   "Your best split last week won't pull you through this one.",
+   "Confidence grows when you stop giving yourself loopholes.",
+   "When the start goes wrong, stop giving it the rest of the race.",
+   "Treat the easy days like you want to be good on the hard ones.",
+   "The work nobody envies is the work they'll wish they did.",
+   "Your pace is a decision. Don't hand it to the crowd.",
+   "The middle of the session is where your habits show.",
+   "Show up with a plan, not a case to prove.",
+   "Pausing to reset isn't the same thing as backing out.",
+   "Lose the drama before you lose the session.",
+   "A dry shirt never made a rainy run easier.",
+   "The calendar won't train for you. It will show who did.",
+   "Take the lesson from a rough session. Leave the punishment behind.",
+   "Don't let a good day tempt you into a stupid week.",
+   "Great form when you're fresh is the opening offer.",
+   "A steady week beats a stack of good intentions.",
+   "A hard finish begins with a patient start.",
+   "Don't bluff your training log. You're the one reading it.",
+   "You don't owe the crowd a fast first lap.",
+   "It's easier to carry the weight than to keep carrying the excuse.",
+   "The person you're becoming can hear how you talk about boring work.",
+   "Don't turn every little delay into permission to disappear.",
+   "You're allowed to hate the headwind. Keep your shoulders loose.",
+   "Train the transition until it costs you no thought.",
+   "Take your ambition seriously enough to go to bed.",
+   "Plates don't load themselves, and neither does a season.",
+   "The mirror won't tell you who kept their word this week.",
+   "The first person you have to stop fooling is you.",
+   "If it was too much, adjust the load. Keep the appointment.",
+   "A good plan will ask you to do things your pride dislikes.",
+   "There's no prize for wrecking tomorrow to win the warm-up.",
+   "If light work embarrasses you, you're training for the wrong audience.",
+   "Keep your hands quiet and your feet honest.",
+   "A long road asks more of your patience than your courage.",
+   "Fear likes a big decision. Give it a small task.",
+   "There's a difference between taking a breath and giving in.",
+   "The sun doesn't have to be up for the work to count.",
+   "Get good at the part where nobody cheers.",
+   "The next corner doesn't care why you slowed down at the last one.",
+   "Work you'd rather hide belongs in the log too.",
+   "Be exact when nobody's counting.",
+   "A rough patch is not the time to invent a new identity.",
+   "Take the hit to your ego before it costs you a clean rep.",
+   "A session done without swagger still goes in the bank.",
+   "Train the second half. Anyone can start fresh.",
+   "Rushing the quiet part only makes the loud part harder.",
+   "The road doesn't remember the days you nearly ran it.",
+   "Read the plan before you listen to your pride.",
+   "Anyone can carry a good mood. Carry your share on a bad day.",
+   "You don't have to turn every doubt into a meeting.",
+   "The point of practice is to make fewer decisions when it counts.",
+   "Pay attention to the rep you always rush.",
+   "When the pace fades, lose the panic before you lose the form.",
+   "Treat an easy mile as a skill, not an insult.",
+   "The worst compromise is doing bad work so you can say you did more.",
+   "Don't let your first thought write your final answer.",
+   "Your shoes know the doorway. Take them past it.",
+   "The clock keeps going when the music stops.",
+   "The small weights will show you what the big ones let you hide.",
+   "Be hard to distract, not hard to coach.",
+   "The floor is set by the days that don't make good stories.",
+   "Save the finish-line face for the finish line.",
+   "Carry less pride. Carry the load better.",
+   "The last set knows exactly what you did in the first.",
+   "Give your training partner an honest pace, not a generous prediction.",
+   "Some days ask for teeth. Some ask for restraint. Both ask you to show up.",
+   "The cold bar is only cold before you touch it.",
+   "Stop hunting for a breakthrough. Close the gap you can see.",
+   "The body remembers repetition better than intention.",
+   "If your plan depends on anger, it won't survive a quiet morning.",
+   "Fall in with the cadence before you fight for speed.",
+   "The reward for a good session is permission to stick to the plan.",
+   "Don't turn an ache into a contest with yourself.",
+   "A steep hill makes ambition honest.",
+   "The cleanest handoff starts before the other person reaches you.",
+   "If you come up short, come back with better information.",
+   "You are not behind because today calls for less.",
+   "When nobody checks your depth, check it yourself.",
+   "A bad week is a poor excuse to make it two.",
+   "Spend less time announcing your limits and more time measuring them.",
+   "Let the breath set the terms before the ego gets involved.",
+   "Your first lap shouldn't write a cheque your last lap can't pay.",
+   "You're training for a course, not a comment section.",
+   "The gap closes on ordinary days.",
+   "Don't throw away the next minute trying to win the last one back.",
+   "You know which work you've been avoiding. Start there.",
+   "The straps won't buckle themselves. Start with that.",
+   "Silence is where you find out if you meant it.",
+   "Don't speed up to escape the feeling of going slow.",
+   "If you're going to stop, stop for a reason you can defend tomorrow.",
+   "If your grip goes, reset it. Don't turn a slip into a surrender.",
+   "The bar rewards position before it rewards bravado.",
+   "The first alarm is a smaller opponent than the one you'll meet in June.",
+   "Don't make fresh promises with the work from yesterday still on the table.",
+   "Nothing gets easier because you refuse to measure it.",
+   "Work at a pace you can keep when the room gets loud.",
+   "A hard day doesn't have to end with a harder lesson.",
+   "The thing you repeat with care becomes the thing you can trust.",
+   "Better to walk in nervous than spend the morning wishing you'd gone.",
+   "You can carry doubt for a long way if you don't stop to feed it.",
+   "The training you skipped still leaves a mark. So does the next day you show up.",
+   "A strong finish doesn't need a reckless opening.",
+   "You don't have to win the next rep. You have to own it.",
+   "Your feet need instructions, not a verdict.",
+   "The load feels different after the turn. That's why you train the turn.",
+   "If you're chasing noise, start training without it.",
+   "An honest split beats a flattering memory.",
+   "The last thing fatigue should take is your attention.",
+   "Pay attention before it gets expensive.",
+   "Be stubborn about the goal and practical about the route.",
+   "The work doesn't need to look special to change you.",
+   "When your rhythm breaks, rebuild it one beat at a time.",
+   "You can't outpace the basics for long.",
+   "Train your patience before the taper tests it.",
+   "One clean decision now saves you five messy ones later.",
+   "Do the little things before they get big enough to ruin your day.",
+   "The hard part of doing less is trusting what you've already done.",
+   "The bag by the door is one less decision at dawn.",
+   "Your shoes are ready. Give your head the night off.",
+   "There is nothing worth proving in the last rehearsal.",
+   "Nerves don't erase six months of work.",
+   "You don't need to feel fast today to be ready to race.",
+   "Keep tomorrow simple. Know your pace and know your cues.",
+   "Leave your doubts in the bag. Bring the work to the line.",
+   "The clock can finally ask its question. Answer with the work.",
+   "The finish line isn't a personality. Be the same person tomorrow.",
+   "Learn from what the clock said. It didn't say everything.",
+   "A result ends a race, not the habits that got you there.",
+   "The page turns. Keep what made you hard to beat.",
+   "Recovery is what you owe the body that showed up.",
+   "Your next goal can wait until you've told the truth about this one.",
+   "Some victories are only obvious a week later.",
+   "The loud day is over. Go back to being good in the quiet.",
+   "A medal doesn't have to teach you what a bad split already did.",
+   "What you did when it got ugly is worth remembering.",
+   "The discipline you built stays yours after the crowd goes home."
+ ];
+ const panel = document.getElementById('daily-quote');
+ const text = document.getElementById('daily-quote-text');
+ const lisbon = new Intl.DateTimeFormat('en-GB', {
+  timeZone:'Europe/Lisbon', calendar:'gregory', numberingSystem:'latn',
+  year:'numeric', month:'numeric', day:'numeric'
+ });
+ const firstDay = Date.UTC(2026, 11, 11);
+ let displayedDay;
+ function update() {
+  const {year,month,day} = Object.fromEntries(lisbon.formatToParts(new Date()).map(({type,value}) => [type,value]));
+  // Subtract UTC midnights of Lisbon's calendar dates, so DST doesn't skew the counter.
+  const dayNumber = (Date.UTC(+year, +month - 1, +day) - firstDay) / 86400000;
+  if (dayNumber === displayedDay) return;
+  displayedDay = dayNumber;
+  text.textContent = lines[((dayNumber % lines.length) + lines.length) % lines.length];
+  panel.hidden = false;
+ }
+ update();
+ // Stay current across midnight in an open tab and on returning to the app.
+ setInterval(update, 1000);
+ addEventListener('pageshow', update);
+ document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+})();
+</script>
 <script>
 // ---------- dados ----------
 const START = new Date(2026,10,30);             // seg 30 nov 2026 (semana 1)
@@ -809,6 +1056,8 @@ const stickyNav=document.querySelector('nav');
 function setNavOffset(){document.documentElement.style.setProperty('--nav-offset',stickyNav.offsetHeight+10+'px');}
 if('ResizeObserver' in window)new ResizeObserver(setNavOffset).observe(stickyNav);
 addEventListener('hashchange',route);route();setNavOffset();
+// Show the daily line on the home page while keeping explicit week links anchored.
+if(!location.hash)window.scrollTo(0,0);
 setInterval(countdown,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)countdown();});
 document.getElementById('cd').addEventListener('click',event=>{
