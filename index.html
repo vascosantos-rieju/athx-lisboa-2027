@@ -594,8 +594,1033 @@ function scheduled(w){
   if(i===5)d=transition?mk('run','Corrida leve ou recuperação','Volume reduzido nesta fase; confirmar a sessão concreta com o coach. Nada a compensar.','recovery','easy'):mk('run','Corrida de sábado','Base aeróbia por defeito. Limiar ou intervalos apenas se o bloco e a recuperação o justificarem, após consulta e aprovação.','endurance','easy',true);
   if(i===6)d=rest();
   // Preserve published exceptions and actual historical days. No calendar or booking mutations.
-  if(w===3&&i===2)d={...orig,title:'HYROX (Boarland) · 13:00',fixed:true,time:'13:00',desc:'Exceção já confirmada desta semana: HYROX à quarta às 13:00. O horário regular de terça aplica-se nas semanas seguintes.'};
-  if(w===3&&i===1)d=mk('run','Corrida de terça · plano anterior',prev.desc,'endurance');
+  if(w===3&&i===2)d=mk('sg','Small Group (Hive) · 10:00','Exceção só desta semana: Small Group às 10h em vez do HYROX das 13h. Nas semanas seguintes o HYROX mantém-se à terça às 13h.','strength','',true);
+  if(w===3&&i===1)d=mk('sg','Small Group (Hive) · 10:00','Exceção só desta semana: Small Group às 10h em vez da corrida de terça. Força, condicionamento e cardio.','strength','',true);
+  if(w===3&&i===3)d=rest('Sem HYROX nesta data, conforme a agenda desta semana. A viagem começa no sábado.');
+  if(w===3&&i===4)d={...d,desc:'Small Group às 10:00 constava da agenda. Cinema e festa da empresa. A sugestão de descansar antes da prova não foi aplicada nem cancela a vaga.'};
+  if(w===3&&i===6)d=rest('Regresso do Algarve. Recuperação após a corrida.');
+  if(w===4){
+   if(i===2)d=rest('Recuperação antes da São Silvestre; bloco de afinação já previsto.');
+   if(i===0||i===4||i===6)d={...orig,...(i===4||i===6?{type:'rest',purpose:'recovery'}:{})};
+   if(i===1)d={...d,desc:'Semana de afinação já prevista para a São Silvestre. Sem acumular uma segunda sessão.'};
+   if(i===3)d={...orig,purpose:'recovery',level:'easy'};
+  }
+  if(w===5&&(i>=1&&i<=5)){d={...orig,level:'easy',purpose:'recovery'};if(i===1||i===2)d.desc+=' Sem HYROX no box durante esta exceção de férias.';}
+  if(w===5&&i===5)d=rest('Férias no Norte. Recuperação; a corrida de sábado do plano anterior fica no arquivo.');
+  if(w===8&&i===5)d=rest('Corrida das Fontes no domingo, no lugar da corrida de sábado.');
+  if(w===17&&i===6)d=rest('Recuperação após Hybrid Day, sem taper próprio para a prova.');
+  if(stamp>='2027-02-25'&&stamp<='2027-03-11'){
+   if(stamp==='2027-02-25'||stamp==='2027-03-11')d=rest(orig.desc);
+   else if(d.type==='sg'||d.type==='box')d={...d, type:'other',title:(d.type==='box'?'Preparação híbrida':'Força')+' · ginásio do hotel',desc:'Exceção de viagem já prevista: a sessão do box/Hive não é movida. Adaptar ao equipamento do hotel, sem somar sessões.',fixed:false,time:undefined};
+   else if(d.type==='run')d={...d,desc:d.desc+' Na viagem, correr cedo por causa do calor.'};
+  }
+  const official=DEFAULT_RACES.find(r=>r.date===stamp);
+  return official?raceSlot(d,official,orig):d;
+ });
+ return {...legacy,p,days,dl:legacy.dl&&w<24,archive:legacy.days};
+}
+function defaultAthlete(){return {sessions:{},overrides:{},coach:[],coachUrl:''}}
+let A=defaultAthlete();
+const oldAthlete=readSaved(ATHLETE_KEY);
+if(record(oldAthlete))A={...A,...oldAthlete};
+let localNotice='';
+function setAthlete(next){try{localStorage.setItem(ATHLETE_KEY,JSON.stringify(next));A=next;return true}catch{return false}}
+function activeWeek(w){const wk=scheduled(w);return {...wk,days:wk.days.map(d=>{
+ const patch=A.overrides[iso(d.date)];return patch?{...d,...patch,regular:false,edited:true}:d;
+})}}
+function dayPlan(stamp){const week=validDate(stamp)?athWeek(localDate(stamp)):0;return week>=1&&week<=WEEKS?activeWeek(week).days.find(d=>iso(d.date)===stamp):null}
+const isTraining=d=>!!d&&d.type!=='rest'&&d.extra!=='opt';
+function planMinutes(d){return !d||d.type==='rest'?[0,0]:d.minutes!=null?[d.minutes,d.minutes]:d.regular?[45,60]:null}
+function planLabel(d){const m=planMinutes(d);return !m?'duração por definir':m[0]===m[1]?`${m[0]} min`:`${m.join(' a ')} min`}
+function snapshot(d){return d?{title:d.title,desc:d.desc,type:d.type,purpose:d.purpose,level:d.level,phase:d.phase,minutes:planLabel(d)}:null}
+function statusFor(stamp){return A.sessions[stamp]?.status||(S.done[stamp]?'legacy':'')}
+const done=d=>['done','legacy'].includes(statusFor(iso(d.date)));
+const METRICS=[
+ ['duration','Duração (min)'],['distance','Distância corrida (km)'],['pace','Ritmo médio (min:seg/km)','pace'],['bestPace','Melhor ritmo (min:seg/km)','pace'],['avgHr','FC média (bpm)'],['maxHr','FC máxima (bpm)'],['skiM','SkiErg (m)'],['skiTime','SkiErg (min:seg)','time'],['rowM','RowErg (m)'],['rowTime','RowErg (min:seg)','time'],['rpe','RPE (0–10)'],['fatigue','Fadiga (1–5, 5 = máxima)'],['recovery','Recuperação (1–5, 5 = ótima)']
+];
+const STATES={done:'Realizado',partial:'Parcial',skip:'Não realizado',legacy:'Check anterior, sem métricas'};
+const AID=id=>document.getElementById(id);
+const options=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(t)}</option>`).join('');
+const field=(label,html)=>`<label>${label}${html}</label>`;
+const input=(id,v='',type='text',attrs='')=>`<input id="${id}" type="${type}" value="${esc(v)}" ${attrs}>`;
+const select=(id,o,v)=>`<select id="${id}">${options(o,v)}</select>`;
+const area=(id,v='',rows=3)=>`<textarea id="${id}" rows="${rows}">${esc(v)}</textarea>`;
+const button=(id,text,secondary=false)=>`<button type="button" id="${id}"${secondary?' class="g"':''}>${text}</button>`;
+const card=(title,body)=>`<section class="card"><h2>${title}</h2>${body}</section>`;
+const foot=text=>`<p class="note" id="ath-status" role="status">${esc(text)}</p>`;
+const show=x=>{if(AID('ath-status'))AID('ath-status').textContent=x};
+const val=id=>AID(id).value.trim();
+function wire(id,fn){AID(id)?.addEventListener('click',fn)}
+const navlinks=active=>`<div class="card"><div class="race-links">${[['stats','Desempenho'],['session','Registar treino'],['report','Enviar ao coach'],['coach','Recomendações do coach'],['backup','Cópia de segurança']].map(([k,t])=>`<a href="#/log/${k}"${k===active?' aria-current="page"':''}>${t}</a>`).join('')}</div></div>`;
+const DAY_LINK=d=>`#/log/session/${d}`;
+function validMetric(k,v){
+ if(k==='pace'||k==='bestPace'||k.endsWith('Time'))return typeof v==='string'&&/^\d{1,3}:[0-5]\d$/.test(v)&&!/^0+:00$/.test(v);
+ const limits={duration:[1,1440],distance:[0.01,500],avgHr:[1,300],maxHr:[1,300],skiM:[1,200000],rowM:[1,200000],rpe:[0,10],fatigue:[1,5],recovery:[1,5]};
+ return own(limits,k)&&typeof v==='number'&&Number.isFinite(v)&&v>=limits[k][0]&&v<=limits[k][1]&&(!['fatigue','recovery'].includes(k)||Number.isInteger(v));
+}
+const strengthList={squat:'Agachamento livre',deadlift:'Peso morto',s2oh:'Shoulder to overhead',bench:'Supino (barra)',other:'Outro exercício'};
+function sessionEditor(stamp){
+ if(!validDate(stamp))stamp=iso(today);
+ const d=dayPlan(stamp), s=A.sessions[stamp]||{}, met=s.metrics||{};
+ $app.innerHTML=navlinks('session')+card('Registar treino',`<div class="row">${field('Data',input('s-date',stamp,'date'))}${field('Estado',select('s-status',{done:STATES.done,partial:STATES.partial,skip:STATES.skip},s.status||'done'))}${field('Tipo feito',select('s-type',TYPES,s.type||(d?.type==='rest'?'other':d?.type)||'other'))}</div>
+ <p class="note"><b>Planeado:</b> ${esc(d?d.title+' · '+planLabel(d):'Sem sessão no plano')}${d?' · '+esc(d.desc):''}</p>
+ ${field('Treino realizado ou motivo da alteração',area('s-work',s.work))}<div class="row">${field('Intensidade real',select('s-level',{'':'Por registar',...LEVELS},s.level||''))}</div>
+ <details${Object.keys(met).length?' open':''}><summary>Métricas da sessão</summary><div class="row ath-fields">${METRICS.map(([k,l,kind])=>field(l,input('m-'+k,met[k], 'text',kind?'placeholder="min:seg" inputmode="numeric"':'inputmode="decimal"'))).join('')}</div></details>
+ <details${s.lifts?.length||s.loads?' open':''}><summary>Força, cargas e repetições</summary><p class="note">Até quatro marcas na sessão. Usa o mesmo exercício e número de repetições para comparar cargas. Outros exercícios, séries ou cargas ficam nas notas abaixo.</p><div class="ath-lifts">${Array.from({length:4},(_,i)=>{const l=s.lifts?.[i]||{};return `<div class="row">${field('Exercício '+(i+1),select('ex'+i,{'':'Sem marca',...strengthList},l.name||''))}${field('Carga (kg)',input('kg'+i,l.kg,'text','inputmode="decimal"'))}${field('Reps',input('rep'+i,l.reps,'text','inputmode="numeric"'))}</div>`}).join('')}</div>${field('Outras cargas e repetições',area('s-loads',s.loads))}</details>
+ ${field('Notas de desempenho ou recuperação',area('s-notes',s.notes))}<p class="row">${button('s-save','Guardar registo')}<a href="#/log/report/${stamp}">Relatório desta sessão</a></p>${foot(S.done[stamp]&&!s.status?'Há um check anterior nesta data. O check não tem métricas.':'Campos em branco são omitidos dos relatórios. Um registo por dia.')}`);
+ AID('s-date').onchange=e=>{if(validDate(e.target.value))location.hash='#/log/session/'+e.target.value};
+ wire('s-save',()=>{
+  const status=val('s-status'), type=val('s-type'), level=val('s-level'), work=val('s-work'),notes=val('s-notes'),loads=val('s-loads');
+  if([work,notes,loads].some(v=>v.length>30000)){show('Há um campo de texto acima de 30 000 caracteres.');return}
+  const metrics={},lifts=[];
+  for(const [k,l,kind] of METRICS){const raw=val('m-'+k);if(!raw)continue;const v=kind?raw:Number(raw.replace(',','.'));if(!validMetric(k,v)){show('Valor inválido: '+l+'.');return}metrics[k]=v}
+  if(metrics.avgHr&&metrics.maxHr&&metrics.avgHr>metrics.maxHr){show('A FC média não pode exceder a máxima.');return}
+  for(let i=0;i<4;i++){
+   const name=val('ex'+i), raw=val('kg'+i), rr=val('rep'+i);
+   if(!name&&!raw&&!rr)continue;
+   const kg=Number(raw.replace(',','.')),reps=Number(rr);
+   if(!name||!raw||!Number.isFinite(kg)||kg<0||kg>1000||!Number.isInteger(reps)||reps<1||reps>200){show('Confirma exercício, kg e repetições na marca '+(i+1)+'.');return}
+   lifts.push({name,kg,reps});
+  }
+  if(status==='skip'&&(Object.keys(metrics).length||lifts.length||loads||level)){show('Se não treinaste, deixa métricas, cargas e intensidade em branco. Se fizeste parte, escolhe Parcial.');return}
+  if(!setAthlete({...A,sessions:{...A.sessions,[stamp]:{status,type,level,work,notes,loads,metrics,lifts,planned:own(s,'planned')?s.planned:snapshot(d)}}})){show('O browser não conseguiu guardar o registo. Mantém a página aberta e copia os dados antes de sair.');return}
+  show('Registo guardado. Já podes abrir o relatório desta sessão.');
+ });
+}
+function bounds(stamp,mode){
+ const d=localDate(stamp);if(mode==='month')return [iso(new Date(d.getFullYear(),d.getMonth(),1)),iso(new Date(d.getFullYear(),d.getMonth()+1,0))];
+ const mon=add(d,-((d.getDay()+6)%7));return [iso(mon),iso(add(mon,6))];
+}
+function period([start,end]){
+ const items=[];
+ for(let d=localDate(start);iso(d)<=end;d=add(d,1)){
+  const date=iso(d),p=dayPlan(date),r=A.sessions[date],legacy=!!S.done[date];
+  items.push({date,p,r,status:r?.status||(legacy?'legacy':'')});
+ }
+ const planned=items.filter(i=>isTraining(i.p)), actual=items.filter(i=>['done','partial','legacy'].includes(i.status)), full=actual.filter(i=>i.status!=='partial'), numeric=actual.filter(i=>i.r?.metrics?.duration!=null);
+ const totals=planned.map(i=>planMinutes(i.p));let lo=0,hi=0;for(const pair of totals){if(pair){lo+=pair[0];hi+=pair[1]}}
+ const sum=(a,k)=>a.reduce((t,i)=>t+(i.r?.metrics?.[k]??0),0);
+ const average=(a,k)=>{const f=a.filter(i=>i.r?.metrics?.[k]!=null);return f.length?(sum(f,k)/f.length).toFixed(1):null};
+ const load=numeric.filter(i=>i.r.metrics.rpe!=null);
+ return {items,planned,actual,full,numeric,lo,hi,unknown:totals.filter(x=>!x).length,volume:sum(numeric,'duration'),load:load.reduce((t,i)=>t+i.r.metrics.duration*i.r.metrics.rpe,0),loadN:load.length,
+ distance:sum(actual,'distance'),distanceN:actual.filter(i=>i.r?.metrics?.distance!=null).length,fatigue:average(actual,'fatigue'),recovery:average(actual,'recovery')};
+}
+const number=n=>Number(n).toLocaleString('pt-PT',{maximumFractionDigits:2});
+const ns=n=>n===1?'1 sessão':`${n} sessões`;
+function volumeLabel(v){return v.unknown?`${v.lo||v.hi?`${v.lo===v.hi?v.lo:`${v.lo} a ${v.hi}`} min + `:''}${v.unknown} sem duração definida`:v.lo===v.hi?`${v.lo} min`:`${v.lo} a ${v.hi} min`}
+function signals(v,previous){
+ const lines=[];
+ const logged=v.actual.filter(i=>i.r);
+ if(logged.some(i=>i.r.metrics?.fatigue>=4)||logged.some(i=>i.r.metrics?.recovery<=2))lines.push('Há fadiga alta ou recuperação baixa registada. Leva ao coach a opção de reduzir a carga ou descansar.');
+ const s=v.items.filter(i=>i.r?.metrics?.rpe>=8);
+ if(s.some((i,j)=>j&&dayNumber(i.date)-dayNumber(s[j-1].date)===1))lines.push('Dois dias seguidos com RPE ≥ 8. Rever a distribuição com o coach.');
+ if(v.loadN&&previous.loadN&&v.loadN===previous.loadN&&v.load>previous.load)lines.push(`Carga registada subiu de ${number(previous.load)} para ${number(v.load)} min × RPE, com ${ns(v.loadN)} com medição em ambos os períodos. Uma subida não prova carga excessiva.`);
+ if(v.recovery&&previous.recovery&&+v.recovery!==+previous.recovery)lines.push(`Recuperação média registada ${+v.recovery>+previous.recovery?'melhorou':'desceu'} (${number(previous.recovery)} → ${number(v.recovery)}/5); indicador subjetivo.`);
+ if(!v.items.some(i=>i.p?.type==='rest')&&v.planned.length>=7)lines.push('Não há um dia de recuperação marcado nesta seleção. Confirmar o calendário com o coach.');
+ if(v.items.some(i=>i.p?.race)&&s.length)lines.push('A seleção contém uma prova e sessões com RPE elevado. Pede ao coach para rever a proximidade dessas sessões da prova.');
+ return lines;
+}
+function stat(b,l){return `<div><b>${esc(b)}</b>${esc(l)}</div>`}
+function dateControls(stamp,mode){return `<div class="row">${field('Dia de referência',input('ath-date',stamp,'date'))}${field('Vista',select('ath-mode',{week:'Semanal',month:'Mensal'},mode))}</div>`}
+function stats(stamp,mode){
+ const b=bounds(stamp,mode),v=period(b),prior=period(bounds(iso(add(localDate(b[0]),-1)),mode));
+ const trends=[...signals(v,prior),runTrend(v,prior)].filter(Boolean), deviations=v.items.filter(x=>x.status==='skip'||x.status==='partial'||x.r&&(x.status==='done'&&(!isTraining(x.p)||x.r.type!==x.p.type)));
+ const liftRows=liftTrends(v.actual,prior.actual);
+ $app.innerHTML=navlinks('stats')+card('Desempenho',`${dateControls(stamp,mode)}<p class="note">${b.map(d=>fmt(localDate(d))).join(' a ')} · Fase em ${fmt(localDate(stamp))}: ${esc(phaseAt(stamp)[2])}</p><div class="stat">${stat(v.planned.length,'planeadas')}${stat(v.full.length,'feitas (inclui checks)')}${stat(v.actual.length-v.full.length,'parciais')}${stat(v.numeric.length?number(v.volume):'—','min registados')}</div>
+ <p class="note">Volume planeado: ${volumeLabel(v)}. Duração registada: ${v.numeric.length}/${v.actual.length} sessões. Carga real (min × RPE): ${v.loadN?`${number(v.load)} · ${ns(v.loadN)}`:'por registar'}. Corrida: ${v.distanceN?number(v.distance)+' km registados':'sem distância registada'}. Recuperação: ${v.recovery==null?'sem valores':number(v.recovery)+'/5'}. Fadiga: ${v.fatigue==null?'sem valores':number(v.fatigue)+'/5'}.</p>`)+card('Planeado vs realizado',`<div class="ath-table"><table><thead><tr><th>Dia</th><th>Planeado</th><th>Realizado</th></tr></thead><tbody>${v.items.map(i=>`<tr><td><a href="${DAY_LINK(i.date)}">${fmt(localDate(i.date))}</a></td><td>${esc(i.p?.title||'—')}</td><td>${esc(STATES[i.status]||'Sem registo')}${i.r&&i.status!=='skip'?` · ${esc(TYPES[i.r.type])}${i.r.metrics.duration!=null?` · ${number(i.r.metrics.duration)} min`:''}`:''}</td></tr>`).join('')}</tbody></table></div><p class="note">${deviations.length} desvios registados. Um dia sem registo não conta automaticamente como falta.</p>`)+card('Evolução e carga',`<p class="note">Período anterior: ${prior.numeric.length?number(prior.volume)+' min registados':'sem duração registada'} · ${prior.actual.length} sessões com registo ou check.</p>${trends.length?`<ul>${trends.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="note">Ainda não há sinais suficientes para sugerir uma revisão de carga.</p>'}${liftRows.length?`<ul>${liftRows.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<p class="note">Compara cargas para o mesmo número de repetições. Corre em percursos e condições comparáveis antes de interpretar o ritmo. Os sinais não alteram o plano.</p><div class="race-links"><a href="#/log/report/${stamp}">Preparar relatório</a><a href="#/log/coach">Rever com o coach</a></div>`);
+ const go=()=>{const d=val('ath-date');if(validDate(d))location.hash=`#/log/stats/${d}/${val('ath-mode')}`};AID('ath-date').onchange=go;AID('ath-mode').onchange=go;
+}
+function liftTrends(items,prior){
+ const hist=new Map();
+ for(const [j,list] of [prior,items].entries())for(const x of list)for(const l of x.r?.lifts||[]){if(l.name==='other')continue;const id=l.name+':'+l.reps;const v=hist.get(id)||[l.name,l.reps,[],[]];v[2+j].push(l.kg);hist.set(id,v)}
+ return Array.from(hist.values()).filter(r=>r[3].length).map(([key,reps,b,a])=>{const end=Math.max(...a),start=b.length?Math.max(...b):a.length>1?a[0]:null;return `${strengthList[key]} · ${reps} reps: melhor carga ${number(end)} kg${start==null?'':` (${end>start?'subiu':end<start?'desceu':'igual'} face a ${number(start)} kg)`}.`});
+}
+function coachLink(x){
+ try{const u=new URL(x);if(u.origin==='https://chatgpt.com'&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/(?:c\/[a-z0-9-]+|g\/[a-z0-9-]+(?:\/c\/[a-z0-9-]+)?)\/?$/i.test(u.pathname))return u.href}catch{}return '';
+}
+const paceSec=s=>{const [m,n]=s.split(':').map(Number);return 60*m+n};
+function runTrend(v,p){
+ const pick=x=>{const a=x.actual.filter(i=>i.r?.metrics?.pace&&(i.r.type==='run'||i.r.type==='race'));return a.length?[Math.round(a.reduce((s,i)=>s+paceSec(i.r.metrics.pace),0)/a.length),a.length]:null};
+ const a=pick(v),b=pick(p),fmtSec=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+ return a&&b?`Ritmo médio das sessões com ritmo registado: ${fmtSec(a[0])}/km (${a[1]}) vs ${fmtSec(b[0])}/km (${b[1]}) no período anterior. ${a[0]<b[0]?'Mais rápido':a[0]>b[0]?'Mais lento':'Sem diferença'}; comparar terreno e intensidade antes de tirar conclusões.`:'';
+}
+function sessionText(date,p,r,status){
+ const lines=[`### ${date} · ${STATES[status]||'Sem registo'}`];
+ const planned=r&&own(r,'planned')?r.planned:snapshot(p);
+ if(planned)lines.push(`Planeado${r?' na altura do registo':''}: ${planned.title} (${planned.minutes})${planned.desc?' · '+planned.desc:''}`);
+ else lines.push('Planeado: sem sessão no plano.');
+ if(r&&p&&planned&&(p.title!==planned.title||p.desc!==planned.desc||planLabel(p)!==planned.minutes))lines.push(`Plano atual: ${p.title} (${planLabel(p)}) · ${p.desc}`);
+ if(!r){if(status==='legacy')lines.push('Check anterior, sem métricas registadas.');return lines.join('\n')}
+ if(r.status!=='skip')lines.push(`Tipo feito: ${TYPES[r.type]}.`);
+ if(r.work)lines.push(`${r.status==='skip'?'Motivo':'Realizado'}: ${r.work}`);
+ if(r.level)lines.push('Intensidade registada: '+LEVELS[r.level]);
+ if(p&&r.status==='done'&&(!isTraining(p)||r.type!==p.type))lines.push('Desvio: tipo diferente do previsto ou sessão extra.');
+ for(const [k,l] of METRICS)if(r.metrics[k]!=null)lines.push(`${l}: ${r.metrics[k]}.`);
+ for(const x of r.lifts)lines.push(`${strengthList[x.name]}: ${x.reps} reps × ${x.kg} kg.`);
+ if(r.loads)lines.push('Outras cargas/repetições: '+r.loads);
+ if(r.notes)lines.push('Notas: '+r.notes);
+ return lines.join('\n');
+}
+function reportText(stamp,kind,raceId){
+ const d=dayPlan(stamp),r=A.sessions[stamp];
+ const header='Road to ATHX · relatório para o coach\nCampos omissos = não registados. Dados do plano são metas, não resultados.\n';
+ if(kind==='session')return header+'\n'+sessionText(stamp,d,r,statusFor(stamp));
+ const range=kind==='bench'?bounds(stamp,'month'):kind==='readiness'?[iso(add(localDate(stamp),-27)),stamp]:bounds(stamp,'week');
+ const v=period(range),prev=period(bounds(iso(add(localDate(range[0]),-1)),kind==='bench'?'month':'week'));
+ const totals=`${v.planned.length} planeadas; ${v.full.length} feitas (inclui checks antigos); ${v.actual.length-v.full.length} parciais. Duração planeada: ${volumeLabel(v)}. Duração real: ${v.numeric.length?number(v.volume)+' min ('+v.numeric.length+' sessões com duração)':'não registada'}. Carga real min × RPE: ${v.loadN?number(v.load)+' ('+v.loadN+' sessões)':'não registada'}.`;
+ const top=`${header}\n${range.join(' a ')} · ${phaseAt(stamp)[2]}\n${totals}\n`;
+ if(kind==='week')return top+'\n'+v.items.filter(i=>i.p||i.r||i.status).map(i=>sessionText(i.date,i.p,i.r,i.status)).join('\n\n');
+ if(kind==='bench'){
+  const entries=v.actual.filter(i=>i.r&&(i.r.lifts.length||['pace','bestPace','distance','skiM','skiTime','rowM','rowTime'].some(k=>i.r.metrics[k]!=null)));
+  const prevLegacy=['S2OH 1RM','Agachamento 2RM','Peso morto 3RM','Corrida 3 km','Corrida 10 km'].flatMap((name,i)=>S.notes['n'+i]?[`${name}: ${S.notes['n'+i]}`]:[]);
+  return top+'\n'+(runTrend(v,prev)||'')+'\n'+liftTrends(v.actual,prev.actual).join('\n')+'\n\n'+(entries.map(i=>sessionText(i.date,i.p,i.r,i.status)).join('\n\n')||'Sem marcas novas no período.')+(prevLegacy.length?'\n\nRegistos anteriores em Provas → ATHX (sem data confirmada):\n'+prevLegacy.join('\n'):'');
+ }
+ const race=DEFAULT_RACES.find(a=>a.id===raceId)||DEFAULT_RACES.find(a=>a.id==='r14');
+ return top+`\nProva: ${race.name} · ${race.date} · ${priority(race)}.\nRecuperação subjetiva média: ${v.recovery??'não registada'}. Fadiga subjetiva média: ${v.fatigue??'não registada'}.\nEste resumo não é uma pontuação de prontidão. Pergunta ao coach o que falta confirmar.\n\n`+v.actual.map(i=>sessionText(i.date,i.p,i.r,i.status)).join('\n\n');
+}
+async function copyField(id){const e=AID(id);try{if(navigator.clipboard){await navigator.clipboard.writeText(e.value);show('Relatório copiado. Cola-o na conversa do coach.');return}}catch{}e.focus();e.select();e.setSelectionRange(0,e.value.length);show('Texto selecionado. Usa Copiar no teu dispositivo.');}
+function download(name,value,mime){const u=URL.createObjectURL(new Blob([value],{type:mime})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),15000)}
+function reports(stamp){
+ const url=coachLink(A.coachUrl);
+ $app.innerHTML=navlinks('report')+card('Enviar ao coach',`<p class="note">Gera um relatório local com os dados que registaste. Revê o texto e copia-o tu próprio para o ChatGPT. Não é enviado nada automaticamente.</p><div class="row">${field('Data de referência',input('r-date',stamp,'date'))}${field('Relatório',select('r-kind',{session:'Sessão individual',week:'Resumo semanal e desvios',bench:'Marcas e evolução mensal',readiness:'Preparação para uma prova'},'session'))}</div>
+ <div id="r-race-wrap" hidden>${field('Prova',select('r-race',{r14:'DEKA FIT Teams',r6:'ATHX Lisboa',r13:'Hybrid Day'},'r14'))}</div>
+ ${field('Pré-visualização do relatório',`<textarea id="r-text" rows="13" readonly></textarea>`)}<p class="row">${button('r-copy','Copiar relatório')}${button('r-download','Descarregar texto',true)}${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Abrir conversa do coach</a>`:''}</p>${foot('')}`)+card('Conversa do coach',`<p class="note">Opcional: guarda o endereço da tua conversa no ChatGPT neste dispositivo. Podes gerar e copiar relatórios sem preencher este campo.</p>${field('Link da conversa no ChatGPT',input('r-url',A.coachUrl,'text','inputmode="url" autocomplete="off"'))}<p>${button('r-url-save','Guardar link')}</p>`);
+ const update=()=>{const q=val('r-date'),k=val('r-kind');AID('r-race-wrap').hidden=k!=='readiness';AID('r-text').value=validDate(q)?reportText(q,k,val('r-race')):'';};
+ for(const id of ['r-date','r-kind','r-race'])AID(id).onchange=update;update();
+ wire('r-copy',()=>copyField('r-text'));wire('r-download',()=>{if(AID('r-text').value)download('athx-relatorio-'+val('r-date')+'.txt',AID('r-text').value,'text/plain;charset=utf-8')});
+ wire('r-url-save',()=>{const s=val('r-url'),u=coachLink(s);if(s&&!u){show('Usa um link privado de conversa ou GPT em chatgpt.com.');return}if(!setAthlete({...A,coachUrl:u})){show('Não foi possível guardar.');return}reports(stamp);show('Link guardado só neste dispositivo.');});
+}
+const NOTE_KINDS={recommendation:'Recomendação',schedule:'Calendário semanal',phase:'Periodização',competition:'Preparação de prova',performance:'Desempenho',recovery:'Recuperação',decision:'Decisão'};
+const SOURCE={coach:'Resposta do coach (colada por ti)',athlete:'Nota do atleta'};
+function coachNotes(){
+ const now=iso(today), b=bounds(now,'week'),v=period(b),prev=period(bounds(iso(add(localDate(b[0]),-1)),'week'));
+ const n=signals(v,prev);
+ $app.innerHTML=navlinks('coach')+card('Recomendações do coach',`<p class="note">Os sinais abaixo resultam dos registos da semana. Servem para preparar uma conversa, não são recomendações do ChatGPT. Não mudam o plano.</p>${n.length?`<ul>${n.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="note">Sem sinais de carga a rever com os dados disponíveis.</p>'}<div class="race-links"><a href="#/log/report/${now}">Preparar relatório para o coach</a><a href="#/plan/${curWeek}/edit">Pré-visualizar ajuste ao plano</a></div>`)+card('Notas do coach',`<div class="row">${field('Data',input('n-date',now,'date'))}${field('Categoria',select('n-kind',NOTE_KINDS,'recommendation'))}${field('Origem',select('n-source',SOURCE,'coach'))}</div>${field('Fase ou prova (opcional)',input('n-context',''))}${field('Cola a resposta do coach ou escreve uma nota',area('n-text','',5))}<p>${button('n-save','Guardar nota sem mudar o plano')}</p>${foot(localNotice)}<div>${A.coach.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(n=>`<details class="ath-entry"><summary>${esc(n.date+' · '+NOTE_KINDS[n.kind]+(n.context?' · '+n.context:''))}</summary><p class="note">${esc(SOURCE[n.source]||'Aprovado no plano')}</p><p class="ath-wrap">${esc(n.text)}</p>${n.target?`<p><a href="#/plan/${athWeek(localDate(n.target))}">Ver semana da alteração</a></p>`:`<p><a href="#/plan/${curWeek}/edit">Preparar alteração para aprovação</a></p>`}</details>`).join('')||'<p class="note">Ainda não há notas guardadas.</p>'}</div>`);
+ localNotice='';
+ wire('n-save',()=>{const date=val('n-date'),text=val('n-text');if(!validDate(date)||!text||text.length>30000){show('Indica uma data e um texto com até 30 000 caracteres.');return}
+  if(!setAthlete({...A,coach:[...A.coach,{date,text,context:val('n-context').slice(0,256),kind:val('n-kind'),source:val('n-source')}]})){show('O browser não conseguiu guardar a nota.');return}localNotice='Nota guardada. O plano não foi alterado.';coachNotes();});
+}
+function weekEditor(w){
+ const wk=activeWeek(w), first=iso(wk.mon);
+ $app.innerHTML=card(`Editar semana ${w}`,`<p class="note">Um treino por dia. Edita uma data de cada vez, revê o antes e depois e confirma. Só muda o plano neste dispositivo. Horários fixos de HYROX e provas não são movidos nem trocados.</p><div class="race-links"><a href="#/plan/${w}">Voltar à semana</a><a href="#/log/coach">Ver notas do coach</a></div><p>${field('Dia',select('e-date',Object.fromEntries(wk.days.map((d,i)=>[iso(d.date),DAYN[i]+' · '+fmt(d.date)])),first))}</p><div id="e-fields"></div>`);
+ let rendered='';
+ function form(){
+  const stamp=val('e-date'),d=dayPlan(stamp);rendered=stamp;
+  if(stamp<BASELINE){AID('e-fields').innerHTML='<p class="note">Dia no arquivo histórico. Podes acrescentar um registo realizado sem mudar o plano original.</p>';return}
+  AID('e-fields').innerHTML=`<p class="note">${esc(d.phase)} · Atual: ${esc(d.title+' · '+planLabel(d))}${d.fixed?' · Hora fixa':''}</p><div class="row">${field('Tipo',`<select id="e-type"${d.fixed||d.race||d.type==='sg'?' disabled':''}>${options(d.fixed||d.race||d.type==='sg'?{[d.type]:TYPES[d.type]}:{run:TYPES.run,rest:TYPES.rest,strength:TYPES.strength,other:TYPES.other},['box','sg','race'].includes(d.type)&&!d.fixed&&!d.race&&d.type!=='sg'?'other':d.type)}</select>`)}${field('Objetivo',select('e-purpose',PURPOSES,d.purpose))}${field('Intensidade planeada',select('e-level',{'':'Não definida',...LEVELS},d.level))}${field('Duração planeada (min)',input('e-min',d.minutes,'text','inputmode="numeric"'))}</div>${field('Nome da sessão',`<input id="e-title" type="text" maxlength="120" value="${esc(d.title)}"${d.fixed||d.race||d.type==='sg'?' readonly':''}>`)}${field('Descrição',area('e-desc',d.desc))}${field('Motivo ou referência à nota do coach',area('e-why','',2))}<p>${button('e-preview','Pré-visualizar ajuste')}</p><div id="e-review"></div>${foot('Nenhuma mudança aplicada.')}`;
+  wire('e-preview',()=>{
+   const type=val('e-type'),raw=val('e-min'),minutes=raw?Number(raw):null,title=val('e-title'),desc=val('e-desc'),level=val('e-level'),purpose=val('e-purpose'),why=val('e-why');
+   const review=AID('e-review');review.replaceChildren();
+   if(!title||desc.length>8000||why.length>4000||(minutes!==null&&(!Number.isInteger(minutes)||minutes<1||minutes>600))){show('Confirma o nome, a descrição, o motivo e a duração (1 a 600 min, ou em branco).');return}
+   const patch={type,title,desc,level:type==='rest'?'':level,purpose:type==='rest'?'recovery':purpose,minutes:type==='rest'?0:minutes};
+   const candidate={...d,...patch,regular:false}, neighbors=[add(d.date,-1),add(d.date,1)].map(a=>dayPlan(iso(a)));
+   const warnings=[];if(level==='hard'&&neighbors.some(a=>a?.level==='hard'||a?.type==='box'))warnings.push('Intensidade alta perto de outro esforço alto ou HYROX.');
+   if(type!=='rest'&&!activeWeek(w).days.some(a=>iso(a.date)!==stamp&&a.type==='rest'))warnings.push('A semana ficaria sem descanso marcado.');
+   if(level==='hard'&&d.date.getDay()===3)warnings.push('Quarta-feira foi definida como dia leve entre os dois HYROX.');
+   const line=x=>`${x.title} · ${PURPOSES[x.purpose]} · ${LEVELS[x.level]||'intensidade não definida'} · ${planLabel(x)}. ${x.desc}`;
+   review.innerHTML=`<div class="ath-entry"><h3>Pré-visualização · ${stamp}</h3><p class="ath-wrap"><b>Antes:</b> ${esc(line(d))}</p><p class="ath-wrap"><b>Depois:</b> ${esc(line(candidate))}</p>${warnings.map(a=>`<p class="note">${esc(a)}</p>`).join('')}<p class="row">${button('e-apply','Aprovar e aplicar')}${button('e-close','Voltar sem alterar',true)}</p></div>`;
+   const stale=()=>{review.replaceChildren();show('Alteraste os campos. Volta a pré-visualizar antes de aprovar.');};
+   for(const id of ['e-type','e-min','e-title','e-desc','e-level','e-purpose','e-why'])AID(id).oninput=stale;
+   wire('e-close',()=>{review.replaceChildren();show('Nenhuma mudança aplicada.');});
+   wire('e-apply',()=>{if(rendered!==stamp||stamp!==val('e-date'))return;
+    const note={date:iso(today),kind:'decision',source:'approved',context:d.phase,target:stamp,text:`${stamp}\nAntes: ${line(d)}\nDepois: ${line(candidate)}${why?'\nMotivo: '+why:''}`};
+    if(!setAthlete({...A,overrides:{...A.overrides,[stamp]:patch},coach:[...A.coach,note]})){show('Não foi possível guardar. O plano não foi alterado.');return}
+    form();show('Alteração aprovada e guardada no plano. Registada nas Notas do coach.');
+   });
+  });
+ }
+ AID('e-date').onchange=form;form();
+}
+function validSession(s){
+ return record(s)&&['done','partial','skip'].includes(s.status)&&own(TYPES,s.type)&&(!s.level||own(LEVELS,s.level))&&['work','notes','loads'].every(k=>typeof s[k]==='string'&&s[k].length<=30000)&&record(s.metrics)&&Object.entries(s.metrics).every(([k,v])=>METRICS.some(([m])=>m===k)&&validMetric(k,v))&&Array.isArray(s.lifts)&&s.lifts.length<=4&&s.lifts.every(x=>record(x)&&own(strengthList,x.name)&&typeof x.kg==='number'&&x.kg>=0&&x.kg<=1000&&Number.isInteger(x.reps)&&x.reps>=1&&x.reps<=200)&&(s.planned===null||record(s.planned)&&['title','desc','type','purpose','level','phase','minutes'].every(k=>typeof s.planned[k]==='string'));
+}
+function validOverride(stamp,d){
+ if(!validDate(stamp)||stamp<BASELINE||!checkDates.has(stamp)||!record(d))return false;
+ const s=scheduled(athWeek(localDate(stamp))).days.find(x=>iso(x.date)===stamp), locked=s.fixed||s.race||s.type==='sg';
+ if(locked&&(s.type!==d.type||s.title!==d.title))return false;
+ return Object.keys(d).every(k=>['type','title','desc','minutes','level','purpose'].includes(k))&&own(TYPES,d.type)&&own(PURPOSES,d.purpose)&&(d.level===''||own(LEVELS,d.level))&&typeof d.title==='string'&&d.title.length<=120&&typeof d.desc==='string'&&d.desc.length<=8000&&(d.minutes===null||Number.isInteger(d.minutes)&&d.minutes>=0&&d.minutes<=600);
+}
+function validCoach(n){return record(n)&&validDate(n.date)&&own(NOTE_KINDS,n.kind)&&(own(SOURCE,n.source)||n.source==='approved')&&typeof n.context==='string'&&n.context.length<=256&&typeof n.text==='string'&&n.text.length<=30000&&(!n.target||validDate(n.target)&&checkDates.has(n.target))}
+function validBackup(x){return record(x)&&x.format==='road-to-athx-athlete'&&x.version===1&&record(x.athlete)&&record(x.athlete.sessions)&&record(x.athlete.overrides)&&Array.isArray(x.athlete.coach)&&Object.entries(x.athlete.sessions).every(([d,s])=>validDate(d)&&validSession(s))&&Object.entries(x.athlete.overrides).every(([d,s])=>validOverride(d,s))&&x.athlete.coach.every(validCoach)&&(!x.athlete.coachUrl||!!coachLink(x.athlete.coachUrl))&&record(x.checks)&&Object.entries(x.checks).every(([d,v])=>checkDates.has(d)&&v===1)&&record(x.notes)&&Object.entries(x.notes).every(([k,v])=>/^(free|n[0-4])$/.test(k)&&typeof v==='string')&&Array.isArray(x.customRaces)&&x.customRaces.every(r=>record(r)&&r.custom===true&&/^c\d+$/.test(r.id)&&validDate(r.date)&&typeof r.name==='string'&&typeof r.where==='string');}
+function backup(){
+ $app.innerHTML=navlinks('backup')+card('Cópia de segurança',`<p>Os registos, checks, notas, provas que adicionaste e ajustes ficam neste browser. Não há sincronização automática. A cópia contém dados pessoais: guarda-a num sítio privado. Usa o mesmo atalho do iPhone para voltares ao mesmo armazenamento.</p><p>${button('b-down','Descarregar cópia JSON')}</p>${field('Ou copia o texto; cola aqui uma cópia para importar',area('b-text','',7))}<p class="row">${button('b-export','Mostrar cópia',true)}${button('b-import','Pré-visualizar importação',true)}</p><div id="b-review"></div>${foot('A importação mantém os registos e planos que já existem em datas repetidas. Não aprova ajustes novos.')}`);
+ const exportData=()=>JSON.stringify({format:'road-to-athx-athlete',version:1,athlete:A,checks:S.done,notes:S.notes,customRaces:S.races.filter(r=>r.custom)},null,2);
+ wire('b-down',()=>download('road-to-athx-copia-'+iso(today)+'.json',exportData(),'application/json'));
+ wire('b-export',()=>{const e=AID('b-text');e.value=exportData();e.focus();e.select();show('Cópia pronta a guardar num local privado.');});
+ AID('b-text').oninput=()=>AID('b-review').replaceChildren();
+ wire('b-import',()=>{
+  const raw=val('b-text');let x;try{x=JSON.parse(raw)}catch{}
+  if(raw.length>2500000||!validBackup(x)){show('Cópia inválida ou demasiado grande. Cola o JSON completo exportado pelo site.');return}
+  const {athlete:a}=x, known=new Set(A.coach.map(n=>JSON.stringify(n))),newNotes=a.coach.filter(n=>!known.has(JSON.stringify(n))),sessions=Object.keys(a.sessions).filter(k=>!own(A.sessions,k));
+  const stored=Object.keys(a.overrides).filter(k=>!own(A.overrides,k));
+  const review=AID('b-review');review.innerHTML=`<p>${sessions.length} registos novos, ${newNotes.length} notas novas e ${stored.length} alterações previamente aprovadas na cópia. Estas alterações só entram no plano se assinalares a opção abaixo.</p><label><input id="b-over" type="checkbox"> Restaurar também as alterações aprovadas no plano</label><p>${button('b-apply','Confirmar importação')}</p>`;
+  wire('b-apply',()=>{
+   if(val('b-text')!==raw)return;
+   const cleanRaces=x.customRaces.filter(r=>!S.races.some(s=>s.id===r.id)).map(r=>({id:r.id,date:r.date,name:r.name,where:r.where,custom:true,kind:'Personalizada',role:''}));
+   const next={sessions:{...a.sessions,...A.sessions},overrides:AID('b-over').checked?{...a.overrides,...A.overrides}:A.overrides,coach:[...A.coach,...newNotes],coachUrl:A.coachUrl||a.coachUrl||''};
+   // One local user operation; roll back partial writes if the browser refuses a key.
+   const writes=[[ATHLETE_KEY,next],[DONE_KEY,{...x.checks,...S.done}],['athx_races',[...S.races,...cleanRaces]],['athx_notes',{...x.notes,...S.notes}]];
+   const prev=[];
+   try{for(const [k,v] of writes){prev.push([k,localStorage.getItem(k)]);localStorage.setItem(k,JSON.stringify(v));}}
+   catch{for(const [k,v] of prev){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}show('O browser não conseguiu guardar a cópia. Mantém o ficheiro original e tenta num browser com mais espaço.');return}
+   A=next;S.done=writes[1][1];S.races=writes[2][1];S.notes=writes[3][1];review.replaceChildren();show('Cópia restaurada. Os dados deste dispositivo não foram substituídos.');
+  });
+ });
+}
+function athleteLog(args){
+ const [tab='',when,mode]=args, stamp=validDate(when)?when:iso(today);
+ if(tab==='stats')stats(stamp,mode==='month'?'month':'week');
+ else if(tab==='session')sessionEditor(stamp);
+ else if(tab==='report')reports(stamp);
+ else if(tab==='coach')coachNotes();
+ else if(tab==='backup')backup();
+ else{vLog();$app.insertAdjacentHTML('afterbegin',navlinks(''));}
+}
+
+// ---------- vistas ----------
+const $app=document.getElementById('app');
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function nav(r){document.getElementById('nav').innerHTML=[['plan','Plano'],['calendar','Calendário'],['races','Provas'],['tempos','Tempos'],['log','Notas']].map(([h,t])=>`<a href="#/${h}"${r===h?' class="on" aria-current="page"':''}>${t}</a>`).join('')}
+function weekCard(wk,open){
+ const total=wk.days.filter(isTraining).length, dn=wk.days.filter(d=>isTraining(d)&&done(d)).length;
+ const isCur=wk.w===curWeek;
+ let h=`<div class="card ${isCur?'cur':''}" id="w${wk.w}"><div class="week" onclick="location.hash='#/plan/${wk.w}'"><div><h2>Semana ${wk.w} · ${fmt(wk.mon)} a ${fmt(add(wk.mon,6))}</h2><span class="tag">${wk.p.n}</span>${wk.dl?'<span class="tag">descarga</span>':''}${testWeek(wk.w)?'<span class="tag race">referência de força</span>':''}${isCur?'<span class="tag">esta semana</span>':''}</div><div class="note">${dn}/${total}</div></div><div class="bar"><i style="width:${total?dn/total*100:0}%"></i></div>`;
+ if(open){
+  h+=`<p class="note">${wk.p.c}</p>`;
+  wk.days.forEach((d,i)=>{
+   const rc=raceFor(d.date).filter(r=>!r.main&&(!d.race||r.custom)).map(r=>`<span class="tag race">${esc(r.name)}</span>`).join('');
+   const k=key(d);
+   const status=statusFor(k), report=A.sessions[k];
+   h+=`<div class="day ${done(d)?'done':''}">${d.type!=='rest'||S.done[k]?`<input type="checkbox" aria-label="Check ${esc(d.title)}" ${done(d)?'checked':''} ${report?'disabled title="O estado vem do registo detalhado"':''} onchange="tog('${k}',this.checked)">`:'<span class="day-spacer" aria-hidden="true"></span>'}<div class="d"><b>${DAYN[i]}</b>${fmt(d.date)}</div><div class="t"><b class="${esc(d.type)}">${esc(d.title)}${d.extra==='opt'?' <span class="tag">opcional</span>':''}</b><span>${esc(d.desc)}</span><div>${rc}</div><div class="ath-labels"><span class="tag">${esc(PURPOSES[d.purpose])}</span>${d.priority?`<span class="tag race">${esc(d.priority)}</span>`:''}${d.edited?'<span class="tag">ajuste aprovado</span>':''}</div><div class="race-links"><small class="note">${planLabel(d)}${status?' · '+esc(STATES[status]):''}</small><a href="${DAY_LINK(k)}">${report?'Ver/editar registo':'Registar treino'}</a></div></div></div>`;
+  });
+  h+=`<p class="race-links"><a href="#/plan/${wk.w}/edit">Editar semana</a><a href="#/log/stats/${iso(wk.mon)}/week">Desempenho da semana</a></p><details><summary>Plano anterior · arquivo</summary>${wk.archive.map((d,i)=>`<p class="note"><b>${DAYN[i]} · ${esc(d.title)}</b><br>${esc(d.desc)}</p>`).join('')}</details>`;
+ }
+ return h+'</div>';
+}
+window.tog=(k,v)=>{if(v)S.done[k]=1;else delete S.done[k];saveChecks();route()};
+function vPlan(arg){
+ const open=parseInt(arg)||curWeek;
+ let h=checkSaveFailed?'<p class="note" role="alert">Não foi possível guardar os checks neste browser. Antes de fechar a página, faz uma cópia em <a href="#/log">Notas</a>.</p>':'';
+ const allDays=[];for(let w=1;w<=WEEKS;w++)activeWeek(w).days.forEach(d=>{if(isTraining(d))allDays.push(d)});
+ const dn=allDays.filter(done).length;
+ h+=`<div class="card"><div class="stat"><div><b>${curWeek}/${WEEKS}</b>semana</div><div><b>${dn}</b>sessões feitas</div><div><b>${Math.round(dn/allDays.length*100)}%</b>do plano</div></div></div>`;
+ h+=`<div class="card"><h2>Como funciona a semana</h2><p class="note">Segunda e sexta: Small Group às 10h. Terça: HYROX às 13h. Quinta: HYROX às 12h. Quarta: corrida fácil ou recuperação; sábado: corrida; domingo flexível, reservado a descanso no modelo-base. Um treino por dia; 45 a 60 min numa sessão normal, com exceções de prova, viagem ou taper. A semana e o arquivo distinguem as exceções já previstas. Os horários de HYROX não mudam pelo site. Picos: DEKA FIT Teams (15 mai) e ATHX Lisboa (26 jun); Hybrid Day é participação.</p><div class="race-links"><a href="#/log/stats">Desempenho</a><a href="#/log/session">Registar treino</a><a href="#/log/coach">Recomendações do coach</a></div></div>`;
+ for(let w=1;w<=WEEKS;w++)h+=weekCard(activeWeek(w),w===open);
+ $app.innerHTML=h;
+ const el=document.getElementById('w'+open);if(el)el.scrollIntoView({block:'start'});
+}
+function vCal(arg){
+ let h='<p class="note">Roxo: small group. Azul: corrida. Laranja: hybrid. Amarelo: prova.</p>';
+ for(let m=0;m<8;m++){
+  const first=new Date(2026,11+m,1),y=first.getFullYear(),mo=first.getMonth();
+  const off=(first.getDay()+6)%7, dim=new Date(y,mo+1,0).getDate();
+  h+=`<div class="card" id="month-${iso(first).slice(0,7)}"><h2>${MONTHN[mo]} ${y}</h2><div class="grid">`+DAYN.map(d=>`<div class="h">${d}</div>`).join('');
+  for(let i=0;i<off;i++)h+='<div class="c o"></div>';
+  for(let d=1;d<=dim;d++){
+   const dt=new Date(y,mo,d),w=WEEK_OF(dt);let dots='';
+   if(w>=1&&w<=WEEKS){const p=activeWeek(w),s=p.days[(dt.getDay()+6)%7];if(s&&s.type!=='rest'){dots+=`<i class="dot ${s.type==='other'||s.type==='strength'?'box':s.type}"></i>`}}
+   const rs=raceFor(dt).map(r=>`<span class="rl" title="${esc(r.name)}">${esc(r.short||r.name.split(' ').slice(0,2).join(' '))}</span>`).join('');
+   h+=`<div data-date="${iso(dt)}" class="c ${iso(dt)===iso(today)?'today':''}" ${w>=1&&w<=WEEKS?`onclick="location.hash='#/plan/${w}'" style="cursor:pointer"`:''}><span class="n">${d}</span><br>${dots}${rs}</div>`;
+  }
+  h+='</div></div>';
+ }
+ $app.innerHTML=h;
+ if(arg&&/^\d{4}-\d{2}$/.test(arg))document.getElementById('month-'+arg)?.scrollIntoView({block:'start'});
+}
+const lisbonDate=new Intl.DateTimeFormat('pt-PT',{timeZone:'Europe/Lisbon',year:'numeric',month:'2-digit',day:'2-digit'});
+const raceDate = d => Object.fromEntries(lisbonDate.formatToParts(d).map(p=>[p.type,p.value]));
+const dayNumber = d => Date.parse(d+'T00:00:00Z')/864e5;
+const sortedRaces = () => [...S.races].sort((a,b)=>a.date.localeCompare(b.date));
+function countdown(now=new Date()){
+ const {year,month,day}=raceDate(now), stamp=`${year}-${month}-${day}`;
+ const r=sortedRaces().find(r=>r.date>=stamp&&Number.isFinite(dayNumber(r.date)));
+ const el=document.getElementById('cd');
+ const href=r?'#/races/'+r.id:'#/races';
+ const days=r?dayNumber(r.date)-dayNumber(stamp):null;
+ const date=r?new Date(r.date+'T12:00'):null;
+ const badge=days===null?'':`<span class="countdown-badge">${days===0?'Hoje':`<b>${days}</b>${days===1?'dia':'dias'}`}</span>`;
+ const text=`${badge}<span class="countdown-title"><span class="countdown-label">Próxima prova</span>${r?`${esc(r.short||r.name)} · <time datetime="${esc(r.date)}">${fmt(date)}</time>`:'Sem provas marcadas'}</span>`;
+ if(el.getAttribute('href')!==href)el.setAttribute('href',href);
+ if(el.dataset.display!==text){el.innerHTML=text;el.dataset.display=text;}
+}
+function openRace(id){
+ const item=document.getElementById('race-'+id);
+ if(!item)return;
+ item.querySelector('details').open=true;
+ item.scrollIntoView({block:'start'});
+ item.querySelector('summary').focus({preventScroll:true});
+}
+function vRaces(open){
+ let h='<div class="card"><p class="section-kicker">Calendário de competição</p><h2>Provas</h2><p class="note">Toca numa prova para ver os detalhes.</p><ul class="race-list">';
+ for(const r of sortedRaces()){
+  const dt=new Date(r.date+'T12:00');
+  h+=`<li class="race-item" id="race-${r.id}"><details${r.id===open?' open':''}><summary class="race-summary"><time datetime="${esc(r.date)}">${DAYN[(dt.getDay()+6)%7]} ${fmt(dt)} ${dt.getFullYear()}</time><span class="race-name">${esc(r.name)}</span></summary><div class="race-detail"><p class="race-meta">${[r.where,r.kind].filter(Boolean).map(esc).join(' · ')}</p><p class="race-meta"><span class="tag race">${esc(priority(r))}</span></p>${r.role?`<p class="race-meta">${esc(r.role)}</p>`:''}<p class="race-links">${r.url&&!r.custom?`<a href="${esc(r.url)}" target="_blank" rel="noopener">Página oficial</a>`:''}<a href="#/calendar/${r.date.slice(0,7)}">Ver no calendário</a></p>${r.tab==='athx'?athxDetails():RACE_GUIDES[r.tab]?guideDetails(r.tab):''}${r.custom?`<button class="g" onclick="delRace('${r.id}')">Remover</button>`:''}</div></details></li>`;
+ }
+ h+='</ul></div>';
+ h+=`<div class="card"><h2>Adicionar prova</h2><div class="row"><input type="text" id="rn" placeholder="Nome"><input type="date" id="rd"><input type="text" id="rw" placeholder="Local"></div><p><button onclick="addRace()">Adicionar</button></p></div>`;
+ h+=`<div class="card"><h2>Ainda sem data confirmada</h2><p class="note">HYROX Lisboa 2027: sem data oficial vista. Em 2026 foi de 1 a 3 de maio, por isso pode repetir-se por volta de 30 abr a 2 mai (é só uma previsão de um blog). Se entrares, é o teste ideal 8 semanas antes do ATHX.</p></div>`;
+ $app.innerHTML=h;
+ if(open)openRace(open);
+}
+window.addRace=()=>{const n=rn.value.trim(),d=rd.value;if(!n||!/^\d{4}-\d{2}-\d{2}$/.test(d))return;S.races.push({id:'c'+Date.now(),name:n,date:d,where:rw.value,kind:'Personalizada',role:'',custom:true});save();countdown();vRaces()};
+window.delRace=id=>{S.races=S.races.filter(r=>r.id!==id);save();countdown();vRaces()};
+const RACE_GUIDES={
+ deka:{id:'r14',category:'Equipas de 2',intro:'10 zonas. Antes de cada zona, percorrem-se 500 m, num total de 5 km no percurso.',dupla:'Correm juntos os primeiros e os últimos 500 m. Nas outras corridas podem dividir o percurso. Nas zonas, dividem o trabalho com um atleta de cada vez.',note:'As quantidades abaixo são o total da equipa. Confirma as cargas e a hora da tua partida no briefing da organização.',rules:'https://assets.ctfassets.net/1bk7n9wtl2gh/2CMySBOoziyyaGJsDRHEVr/102075c23659cc7d0fd4463bca91029a/DEKA_Rules_of_Competition_v20260915.pdf',stations:[
+ ['Afundos atrás alternados com carga','30 reps'],['Remo','500 m'],['Passagens por cima da caixa (a subir ou a saltar)','20 reps'],['Abdominais com lançamento de bola medicinal','25 reps'],['SkiErg','500 m'],['Farmer’s carry (transporte de pesos)','100 m'],['Air Bike','25 cal'],['Dead ball por cima da barra','20 reps'],['Trenó magnético: empurrar e puxar','100 m'],['Burpees com peso (RAM)','20 reps']]},
+ hybrid:{id:'r13',category:'Doubles Mixed',intro:'8 estações, cada uma precedida de cerca de 1 km de corrida. A organização pode ajustar a distância do percurso.',dupla:'Correm os dois juntos e dividem o trabalho nas estações, um de cada vez. Para começar uma estação, o parceiro tem de estar a 1 m ou menos.',note:'As quantidades são o total da estação. Consulta o regulamento e o briefing para as cargas e as regras das trocas.',rules:'https://league.hybrid-day.com/docs/regulamentos/2026-2027/Regulamento_HybridDay_PT.pdf',stations:[
+ ['SkiErg','1.000 m'],['Sled push (empurrar o trenó)','50 m'],['Sled pull (puxar o trenó)','50 m'],['Burpees com salto em comprimento','80 m'],['Remo','1.000 m'],['Farmer’s carry (transporte de pesos)','200 m'],['Afundos a andar com saco','100 m'],['Wall balls','100 reps']]}
+};
+function guideDetails(tab){
+ const g=RACE_GUIDES[tab];
+ return `<p class="section-kicker">${g.category}</p><p>${g.intro}</p><p class="race-meta">${g.dupla}</p>
+ <h3>${tab==='deka'?'As 10 zonas':'As 8 estações'}</h3><ol class="station-list">${g.stations.map(([label,qty],i)=>`<li><span class="station-no" aria-hidden="true">${String(i+1).padStart(2,'0')}</span><b>${label}</b><span class="station-qty">${qty}</span></li>`).join('')}</ol><p class="note">${g.note} <a href="${g.rules}" target="_blank" rel="noopener">Regulamento oficial</a>.</p>`;
+}
+function athxDetails(){
+ return `<p><b>A tua heat: sábado 26 jun 2027, 12:00.</b> Evento a 26 e 27 jun, Feira Internacional de Lisboa (FIL), Parque das Nações. Categorias ATHX, ATHX Pro, ATHX Lite. Individual ou pares (masculino, feminino, misto). Heat entre as 08:00 e as 18:00.</p>
+ <p>Inscrição vista no site oficial: individual 150 €, pares 275 € (por dupla).</p>
+ <div class="card"><h2>As zonas da prova</h2><table>
+ <tr><td><b>Warm-Up</b><br><span class="note">30 min</span></td><td>Remo, Echo Bike, SkiErg, mobilidade.</td></tr>
+ <tr><td><b>Strength</b><br><span class="note">20 min</span></td><td>1RM shoulder to overhead, 2RM agachamento, 3RM peso morto, em janelas de tempo.</td></tr>
+ <tr><td><b>Refuel</b><br><span class="note">10 min</span></td><td>Pausa de transição. Treina o que vais comer e beber.</td></tr>
+ <tr><td><b>Endurance</b><br><span class="note">24 min</span></td><td>Corrida de distância fixa (2,4 a 3 km) e logo a seguir SkiErg a distância máxima.</td></tr>
+ <tr><td><b>Recovery</b><br><span class="note">30 min</span></td><td>Recuperação (banho de gelo, botas de compressão).</td></tr>
+ <tr><td><b>MetCon X</b><br><span class="note">25 min</span></td><td>RowErg, DB ground to overhead, DB bench press, sandbag squats, sandbag carry, burpees sobre banco.</td></tr></table>
+ <p class="note">Formato tirado de páginas de terceiros (athxgames.com.br). Confirma com o regulamento oficial: pesos, distâncias e formato de pares podem ser diferentes.</p></div>
+ <div class="card"><h2>Referências de força</h2><table>
+ <tr><td><b>Agachamento livre, sem caixa</b><br><span class="note">7 dez 2026</span></td><td>3 reps × 110 kg. 1RM estimado ~120 kg (Epley, é estimativa). Cargas de trabalho a 70 a 80%: ~85 a 95 kg.</td></tr>
+ <tr><td><b>Supino com barra</b><br><span class="note">7 dez 2026</span></td><td>1 rep × 86 kg. Usar 86 kg como 1RM de referência para planear cargas.</td></tr></table></table>
+ <p class="note">Base para calcular as cargas dos blocos de força. Atualizar quando houver novos testes.</p></div>
+ <div class="card"><h2>Os teus números</h2><p class="note">Regista aqui os testes (semanas 13 e 26 do plano). Ficam guardados neste dispositivo.</p>
+ ${['1RM Shoulder to overhead (kg)','2RM Agachamento (kg)','3RM Peso morto (kg)','Corrida 3 km (tempo)','Corrida 10 km (tempo)'].map((l,i)=>`<div class="row" style="margin-bottom:6px"><span style="flex:2">${l}</span><input type="text" style="flex:1" value="${esc(S.notes['n'+i])}" onchange="S.notes['n${i}']=this.value;save()"></div>`).join('')}</div>
+ <div class="card"><h2>Dupla</h2><p class="note">Escolher a categoria (masculino ou misto) e o parceiro até março. Treinar 1 sessão hybrid por semana juntos a partir de abril.</p></div>`;
+}
+function vTempos(){
+ const hyrox=[
+  ['Corrida','por km','5:30','4:30','3:45'],
+  ['SkiErg','1.000 m','4:30','4:15','4:00'],
+  ['Sled push','50 m','3:30','2:45','2:15'],
+  ['Sled pull','50 m','3:00','2:30','2:00'],
+  ['Burpee broad jumps','80 m','5:30','4:30','3:30'],
+  ['Remo','1.000 m','4:30','4:15','4:00'],
+  ['Farmer’s carry','200 m','2:30','2:00','1:45'],
+  ['Afundos com saco','100 m','4:30','3:30','2:45'],
+  ['Wall balls','100 reps','6:00','4:30','3:30']];
+ const tot=[['Corrida (8 x 1 km)','44:00','36:00','30:00'],['Estações','34:00','28:15','23:45'],['Corrida + estações','1:18:00','1:04:15','53:45'],['Margem p/ transições (máx.)','12:00','10:45','6:15']];
+ let h=`<div class="card"><p class="section-kicker">Benchmarks</p><h2>Tempos de referência por prova</h2><p class="note">Para te posicionares: cruza estes números com os treinos na Boarland e com os teus testes (Provas → ATHX → «Os teus números»). O que é resultado oficial de prova está identificado; o resto é estimativa e diz-se como foi calculada.</p></div>`;
+ h+=`<div class="card"><p class="section-kicker">Referência do Vasco · não oficial</p><h2>HYROX</h2><p>A tabela que enviaste a 10 dez. A corrida do HYROX é 8 x 1 km (8 km no total); os tempos das estações são para as distâncias oficiais do open masculino.</p><table><tr><th>Estação</th><th>Sub 90<br><span class="note">&lt; 1:30:00</span></th><th>Sub 75<br><span class="note">&lt; 1:15:00</span></th><th>Sub 60<br><span class="note">&lt; 1:00:00</span></th></tr>`;
+ for(const [n,d,a,b,c] of hyrox)h+=`<tr><td><b>${n}</b><br><span class="note">${d}</span></td><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
+ h+=`</table><h3>As contas, conferidas</h3><table><tr><th></th><th>Sub 90</th><th>Sub 75</th><th>Sub 60</th></tr>`;
+ for(const [n,a,b,c] of tot)h+=`<tr><td><b>${n}</b></td><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
+ h+=`</table><p class="note">Cada coluna soma exatamente o objetivo com as transições incluídas: a margem é o tempo total máximo nas transições (RoxZone) para bater o objetivo; para ficar abaixo dele, têm de ser mais curtas. No sub-90 dá ~1:30 por transição, no sub-75 ~1:20 e no sub-60 só ~47 s, ritmo de elite. Serve de referência para o Hybrid Day (27 mar): as estações são quase as mesmas, e em duplas o trabalho divide-se.</p></div>`;
+ h+=`<div class="card"><p class="section-kicker">Resultados reais · DEKA</p><h2>DEKA FIT · 15 mai, com a Catarina</h2><p>DEKA FIT é 10 x 500 m de corrida (5 km no total) com uma zona a seguir a cada corrida. Em equipas de 2, o trabalho das zonas divide-se.</p><h3>Individual · temporada 2026 (36 794 resultados)</h3><table><tr><th></th><th>Meio da tabela</th><th>Top 25%</th><th>Top 10%</th></tr><tr><td><b>Homens</b><br><span class="note">média 50:34</span></td><td>48:30</td><td>43:01</td><td>39:00</td></tr><tr><td><b>Mulheres</b><br><span class="note">média 56:27</span></td><td>54:41</td><td>48:43</td><td>44:24</td></tr></table><h3>Equipas mistas (co-ed) · temporada 2026 (4 985 equipas)</h3><table><tr><th></th><th>Meio da tabela</th><th>Top 25%</th><th>Top 10%</th></tr><tr><td><b>Co-ed, todas as idades</b><br><span class="note">média 41:15</span></td><td>40:21</td><td>37:10</td><td>34:35</td></tr></table><p class="note">Resultados reais das leaderboards oficiais DEKA 2026 para equipas de 2, via dados abertos da functionalathletes.com. Como o trabalho das zonas se divide, os tempos de equipa são bem mais rápidos que os individuais.</p><h3>Equipas mistas elite · Mundial DEKA 2025</h3><table><tr><td><b>1.º</b></td><td>26:10</td><td><b>3.º</b></td><td>28:45</td><td><b>Top 12</b></td><td>até 31:32</td></tr></table><p class="note">Estes são os melhores do mundo, só para enquadrar.</p><p class="note">Dica dos treinadores DEKA: as corridas costumam sair 15 a 25% mais lentas que o teu ritmo de 5 km, por causa das zonas pelo meio.</p><p class="race-links"><a href="https://www.spartan.com/en/deka/leaderboards" target="_blank" rel="noopener">Leaderboards oficiais DEKA</a><a href="https://hytribe.app/deka-fit-time-calculator" target="_blank" rel="noopener">Calculadora de parciais DEKA FIT</a><a href="https://functionalathletes.com/calculators/deka-times/" target="_blank" rel="noopener">Médias por idade (fonte)</a></p></div>`;
+ h+=`<div class="card"><p class="section-kicker">Pontos, não tempo final</p><h2>ATHX · 26 jun</h2><p>O ATHX não tem tempo final: pontua por zona — cargas na Strength (1RM S2OH, 2RM agachamento, 3RM peso morto), corrida + distância máxima no SkiErg na Endurance, e reps na MetCon X.</p><p class="note">Há referências de 2026 (análise de 11 063 resultados reais e os leaderboards oficiais), mas o formato de 2027 muda os exercícios — como disseste, tempos comparáveis mesmo só quando o formato novo sair. Até lá, estes números são só orientação.</p><p class="race-links"><a href="https://athxgames.com/team-leaderboards" target="_blank" rel="noopener">Leaderboard oficial de pares</a><a href="https://athxgames.com/individual-leaderboards" target="_blank" rel="noopener">Leaderboard oficial individual</a><a href="https://www.madebyraul.com/athx-2026-worldwide-performance-benchmarks/" target="_blank" rel="noopener">Benchmarks 2026 (análise de 11 063 resultados)</a></p><p class="note">Os teus testes das semanas 13 e 26 ficam em <a href="#/races/r6">Provas → ATHX</a>, em «Os teus números».</p></div>`;
+ h+=`<div class="card"><h2>Fontes</h2><p class="note">HYROX: tabela enviada pelo Vasco (10 dez 2026), origem não oficial. DEKA individual e equipas: leaderboards oficiais DEKA 2026 via <a href="https://functionalathletes.com/data/" target="_blank" rel="noopener">dados abertos da functionalathletes.com</a> (CC BY 4.0). Equipas elite: <a href="https://hybridfitnessmedia.com/2025/12/07/2025-deka-fit-world-championship-results/" target="_blank" rel="noopener">Mundial DEKA 2025</a>. Ritmo de corrida DEKA: <a href="https://hytribe.app/blog/what-is-a-good-deka-fit-time" target="_blank" rel="noopener">HyTribe</a>. ATHX: leaderboards oficiais e análise de 2026 ligados acima.</p></div>`;
+ $app.innerHTML=h;
+}
+window.exportChecks=()=>{
+ const field=document.getElementById('check-copy');
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Road to ATHX</title>
+<style>
+:root{--bg:#080808;--line:#37302c;--tx:#faf5f1;--mut:#b6aca6;--acc:#ff7626;--run:#59c8ff;--box:#ff7626;--sg:#b79bff;--race:#ffd45c;--ok:#2be37a;--nav-offset:125px;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg) repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 2px,transparent 2px 8px);color:var(--tx);font:15px/1.45 "Arial Narrow",Impact,"Helvetica Neue",Arial,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+header{padding:22px 16px 14px;max-width:980px;margin:auto;border-left:6px solid var(--acc);background:radial-gradient(ellipse at 15% 0%,#342016,transparent 68%)}
+h1{margin:0;font-size:38px;line-height:.95;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.02em;font-family:Impact,"Arial Black","Arial Narrow",sans-serif}
+h1 em{font-style:italic;color:var(--acc);display:block;font-size:52px}
+.countdown{display:flex;align-items:center;gap:12px;max-width:980px;margin:auto;padding:8px 12px 0;text-decoration:none;color:var(--tx)}
+.countdown-badge{flex:none;display:grid;place-content:center;min-width:66px;min-height:46px;padding:4px 8px;border:1px solid var(--acc);background:#24150d;color:#ff9c63;text-align:center;font-weight:900;font-size:12px;text-transform:uppercase;line-height:1.1}
+.countdown-badge b{font-size:23px;font-style:italic;font-variant-numeric:tabular-nums}
+.countdown-title{min-width:0;overflow-wrap:anywhere;font-size:14px;font-weight:800;line-height:1.25}
+.countdown-label{display:block;color:#ffb07a;font-size:10px;font-weight:900;letter-spacing:.11em;text-transform:uppercase;margin-bottom:2px}
+nav{position:sticky;top:0;background:rgba(7,8,10,.96);border-bottom:3px solid var(--acc);z-index:5}
+#nav{max-width:980px;margin:auto;display:flex;gap:5px;padding:8px 12px}
+#nav a{display:grid;place-items:center;color:var(--tx);text-decoration:none;padding:8px 14px;min-height:42px;white-space:nowrap;font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:13px;border:1px solid #52311f;background:#1d1510;border-radius:3px}
+#nav a.on{background:var(--acc);color:#160d08;border-color:var(--acc)}
+:focus-visible{outline:2px solid var(--race);outline-offset:2px}
+.card{scroll-margin-top:var(--nav-offset)}
+main{max-width:980px;margin:auto;padding:14px 12px 60px}
+.card{background:linear-gradient(150deg,#211813,#101010 52%);border:1px solid var(--line);border-top:3px solid var(--acc);border-radius:2px;padding:14px;margin-bottom:12px;clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+h2{font-size:19px;margin:0 0 8px;text-transform:uppercase;font-weight:900;font-style:italic;letter-spacing:.03em}
+h3{font-size:14px;margin:14px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.1em}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border:1px solid var(--acc);color:var(--tx);margin-right:4px;text-transform:uppercase;font-weight:800;letter-spacing:.06em;transform:skewX(-10deg)}
+.tag.race{border-color:var(--race);color:var(--race)}
+.run{color:var(--run)}.box{color:var(--box)}.sg{color:var(--sg)}.race{color:var(--race)}
+.week{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
+.bar{height:8px;background:#1b1f26;overflow:hidden;margin-top:8px;transform:skewX(-20deg)}.bar i{display:block;height:100%;background:linear-gradient(90deg,#e95613,#ffaf59)}
+.day{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.day:first-of-type{border-top:0}
+.d{min-width:54px;color:var(--mut);font-size:12px;text-transform:uppercase}.d b{display:block;color:var(--tx);font-size:17px;font-weight:900;font-style:italic}
+.day.done .t{opacity:.4;text-decoration:line-through}
+.day input{width:24px;height:24px;accent-color:var(--acc);flex:none;margin-top:2px}
+.t b{display:block;text-transform:uppercase;letter-spacing:.03em;font-weight:900}.t span{color:var(--mut);font-size:13px}
+.cur{border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.grid .h{color:var(--race);font-size:11px;text-align:center;font-weight:900;text-transform:uppercase}
+.c{min-height:54px;background:#0b0d10;border:1px solid #1a1d23;padding:3px;font-size:11px;position:relative}
+.c.o{opacity:.2}.c.today{outline:2px solid var(--race)}.c .n{color:var(--mut);font-weight:800}
+.dot{display:inline-block;width:10px;height:10px;transform:skewX(-15deg);margin:1px 1px 0 0}
+.dot.run{background:var(--run)}.dot.box{background:var(--box)}.dot.sg{background:var(--sg)}.dot.race{background:var(--race)}
+.c .rl{display:block;color:var(--race);font-size:10px;line-height:1.15;margin-top:2px;font-weight:900;text-transform:uppercase;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-top:1px solid var(--line);text-align:left;vertical-align:top;font-size:14px}th{color:var(--race);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+input[type=text],input[type=date],select,textarea{background:#07080a;color:var(--tx);border:1px solid var(--line);border-radius:2px;padding:8px;font:inherit;width:100%}
+button{background:var(--acc);border:0;color:#160d08;border-radius:2px;padding:9px 16px;font:inherit;font-weight:900;text-transform:uppercase;letter-spacing:.08em;cursor:pointer;transform:skewX(-10deg)}button.g{background:var(--line);color:var(--tx)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1;min-width:120px}
+a{color:#ffad76}.note{color:var(--mut);font-size:13px}
+.stat{display:flex;gap:8px;flex-wrap:wrap}.stat div{flex:1;min-width:90px;background:#0b0d10;border-bottom:3px solid var(--acc);padding:10px;text-align:center;text-transform:uppercase;font-size:11px;letter-spacing:.06em;color:var(--mut)}.stat b{display:block;font-size:32px;font-style:italic;font-weight:900;color:var(--tx);font-family:Impact,"Arial Black",sans-serif;letter-spacing:0}
+.section-kicker{margin:0 0 5px;font-size:11px;font-weight:900;letter-spacing:.15em;text-transform:uppercase;color:var(--acc)}
+.race-name{color:var(--acc);overflow-wrap:anywhere}
+.race-meta{color:var(--mut);font-size:13px;margin:4px 0}
+.race-list{display:grid;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.race-item{background:#101010;border-left:3px solid var(--acc);scroll-margin-top:var(--nav-offset)}
+.race-summary{display:grid;grid-template-columns:100px minmax(0,1fr) 20px;align-items:center;gap:12px;padding:12px;cursor:pointer;list-style:none;min-height:46px}
+.race-summary::-webkit-details-marker{display:none}
+.race-summary::after{content:"";width:8px;height:8px;justify-self:center;border-right:2px solid var(--acc);border-bottom:2px solid var(--acc);transform:rotate(45deg)}
+.race-item details[open]>.race-summary::after{transform:rotate(225deg)}
+.race-item time{font-size:12px;font-weight:800;color:#ffb07a}
+.race-summary .race-name{font-size:16px;font-weight:900;line-height:1.2;color:var(--tx)}
+.race-item details[open] .race-name{color:#ffad76}
+.race-detail{padding:4px 12px 12px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.race-detail .card{padding:10px;margin-top:8px}
+.race-detail .row>*{min-width:0}
+.race-detail .race-links{margin:8px 0}
+.race-detail h3{letter-spacing:.06em}
+.station-list{list-style:none;margin:12px 0;padding:0}
+.station-list li{display:grid;grid-template-columns:30px minmax(0,1fr) max-content;align-items:center;gap:8px;min-height:47px;padding:8px 0;border-top:1px solid var(--line)}
+.station-no{color:var(--acc);font-size:14px;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums}
+.station-qty{color:#ffbc90;text-align:right;font-size:13px;font-weight:800}
+.race-links{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap}
+@media(max-width:640px){
+ #nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:7px 10px}
+ #nav a{padding:5px 2px;min-height:44px;font-size:clamp(10px,3.1vw,13px);letter-spacing:.02em}
+ .race-summary{grid-template-columns:minmax(0,1fr) 20px;gap:4px 8px}
+ .race-summary::after{grid-column:2;grid-row:1 / span 2}
+ .race-summary .race-name{grid-column:1}
+ .race-detail .station-list li{grid-template-columns:23px minmax(0,1fr) max-content;gap:5px}
+ .c{min-height:53px;padding:2px}
+}
+.ath-fields{margin:8px 0}.ath-fields label,.ath-lifts label{min-width:135px}.ath-lifts .row{margin:6px 0}.ath-entry{border-top:1px solid var(--line);padding:10px 0}.ath-wrap{white-space:pre-wrap;overflow-wrap:anywhere}.ath-table{overflow-x:auto}.ath-table td{overflow-wrap:anywhere}.ath-table th:first-child{min-width:58px}.ath-fields label{flex-basis:180px}.day .t{min-width:0;overflow-wrap:anywhere}.day-spacer{width:24px;flex:none;margin:2px 4px 0}.day.done .t a{display:inline-block;opacity:1}.day.done .t{opacity:1;text-decoration:none}.day.done .t b,.day.done .t>span{opacity:.4;text-decoration:line-through}.ath-labels{margin-top:6px}.ath-labels .tag{margin-bottom:4px}details>summary{cursor:pointer}.card label>input,.card label>select,.card label>textarea{margin:3px 0}.t .race-links{margin-top:6px}
+.daily-quote{margin:13px 0 0;padding:9px 0 1px;border-top:1px solid var(--line)}
+.daily-quote-label{margin:0 0 3px;color:#ffb07a;font-size:10px;letter-spacing:.13em;font-weight:900;text-transform:uppercase}
+.daily-quote blockquote,.daily-quote blockquote p{margin:0}
+.daily-quote blockquote{max-width:54ch;color:var(--tx);font-size:clamp(16px,3.9vw,20px);line-height:1.25;font-style:italic;font-weight:800;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><h1>Road to <em>ATHX</em></h1>
+ <div class="daily-quote" id="daily-quote" hidden>
+  <p class="daily-quote-label">Frase do dia</p>
+  <blockquote><p id="daily-quote-text" lang="en"></p></blockquote>
+ </div>
+</header>
+<nav><a class="countdown" id="cd" href="#/races"></a><div id="nav"></div></nav>
+<main id="app"></main>
+<script>
+// Standalone: no dependency on the training app, network or browser storage.
+(() => {
+ const lines = [
+   "If no one sees the work, do it exactly the same.",
+   "The cold has no opinion. Lace up.",
+   "Your excuses know the route. Take it without them.",
+   "The hill won't get shorter while you stand at the bottom.",
+   "A promise to yourself still counts when nobody heard it.",
+   "You can't build a backbone on applause.",
+   "The finish has lights. This morning doesn't. Train anyway.",
+   "Leave something in the tank. You'll need it tomorrow.",
+   "No camera. No crowd. No change of standards.",
+   "Don't call it bad luck if you keep leaving it to chance.",
+   "On race day, your calendar testifies.",
+   "Make the easy pace look deliberate, not accidental.",
+   "When the whistle goes, nobody asks how motivated you were.",
+   "The floor doesn't care who you were yesterday. Get off it.",
+   "You have one job on a rest day. Don't fail it out of pride.",
+   "Nerves can ride along. They don't get the wheel.",
+   "You can change the plan. Stop changing the promise.",
+   "Put your name on the last rep, not the first excuse.",
+   "Some mornings, getting out the door is the heaviest lift.",
+   "If you need a witness, use the training log.",
+   "Don't let a bad split decide how you run the next one.",
+   "The hardest person to impress should be the one who sees the whole session.",
+   "A river doesn't argue with a rock. It wears it down.",
+   "The result isn't overdue. The work is.",
+   "You don't get to choose the weather. You get to choose the kit.",
+   "You can be hungry for more and still stick to the plan.",
+   "The bar doesn't care how well you talked about lifting it.",
+   "Keep the promise small enough to keep on a bad day.",
+   "You won't find your pace by chasing someone else's.",
+   "The version of you who quits early always has a convincing story.",
+   "Don't save your best standards for days you feel good.",
+   "You can lose a session without losing the week.",
+   "You bought the shoes. The road is still waiting.",
+   "What you practice under calm is what you get under pressure.",
+   "The first mile doesn't need a speech.",
+   "Finish the warm-up before you decide what kind of day this is.",
+   "Don't let one missed session write the next three.",
+   "A clean rep is worth more than a loud one.",
+   "The stopwatch can't measure every win. Keep working.",
+   "Get better at the bits you'd rather edit out of the video.",
+   "Run the mile you're in. The next one can wait.",
+   "Effort gets cheaper when you stop haggling with it.",
+   "If it only works on a perfect week, it doesn't work yet.",
+   "Stop renting your effort from your mood.",
+   "Nobody gives you back the mornings you traded for an excuse.",
+   "The clock starts whether you feel ready or not.",
+   "Your recovery isn't time off the job. It's part of the job.",
+   "Don't count the session until you've done the quiet bits too.",
+   "A shortcut that skips the work only takes you somewhere else.",
+   "Tomorrow will ask what you did, not what you meant to do.",
+   "Learn to breathe before you learn to panic.",
+   "You don't need a fresh start every time the week gets ugly.",
+   "The weather can change your route, not your word.",
+   "The hardest mile to explain is the one you never started.",
+   "Don't make your partner carry a corner you never trained.",
+   "Put the stopwatch down long enough to learn what steady feels like.",
+   "Don't mistake a sore ego for a hurt body, or the other way around.",
+   "Move the work forward an inch if a mile isn't there.",
+   "There is no race-day switch for habits you never built.",
+   "Let your feet answer before your head starts debating.",
+   "Eight good weeks beat one heroic Tuesday.",
+   "A missed target is a note in the log, not a verdict.",
+   "Thin excuses still cast a long shadow.",
+   "Stop testing your ceiling every time you train your floor.",
+   "If the last minute gets messy, give it one clean breath.",
+   "Be the partner who makes the handoff easier.",
+   "If all you can control is your next step, give it your full attention.",
+   "Write down what happened. Leave out the alibi.",
+   "You can respect the hill without granting it a vote.",
+   "Keep the door to tomorrow open. Train like you plan to come back.",
+   "No one is coming to do your half.",
+   "Slow enough to finish. Stubborn enough to start.",
+   "If you keep rearranging the plan, check what you're trying not to do.",
+   "Your best split last week won't pull you through this one.",
+   "Confidence grows when you stop giving yourself loopholes.",
+   "When the start goes wrong, stop giving it the rest of the race.",
+   "Treat the easy days like you want to be good on the hard ones.",
+   "The work nobody envies is the work they'll wish they did.",
+   "Your pace is a decision. Don't hand it to the crowd.",
+   "The middle of the session is where your habits show.",
+   "Show up with a plan, not a case to prove.",
+   "Pausing to reset isn't the same thing as backing out.",
+   "Lose the drama before you lose the session.",
+   "A dry shirt never made a rainy run easier.",
+   "The calendar won't train for you. It will show who did.",
+   "Take the lesson from a rough session. Leave the punishment behind.",
+   "Don't let a good day tempt you into a stupid week.",
+   "Great form when you're fresh is the opening offer.",
+   "A steady week beats a stack of good intentions.",
+   "A hard finish begins with a patient start.",
+   "Don't bluff your training log. You're the one reading it.",
+   "You don't owe the crowd a fast first lap.",
+   "It's easier to carry the weight than to keep carrying the excuse.",
+   "The person you're becoming can hear how you talk about boring work.",
+   "Don't turn every little delay into permission to disappear.",
+   "You're allowed to hate the headwind. Keep your shoulders loose.",
+   "Train the transition until it costs you no thought.",
+   "Take your ambition seriously enough to go to bed.",
+   "Plates don't load themselves, and neither does a season.",
+   "The mirror won't tell you who kept their word this week.",
+   "The first person you have to stop fooling is you.",
+   "If it was too much, adjust the load. Keep the appointment.",
+   "A good plan will ask you to do things your pride dislikes.",
+   "There's no prize for wrecking tomorrow to win the warm-up.",
+   "If light work embarrasses you, you're training for the wrong audience.",
+   "Keep your hands quiet and your feet honest.",
+   "A long road asks more of your patience than your courage.",
+   "Fear likes a big decision. Give it a small task.",
+   "There's a difference between taking a breath and giving in.",
+   "The sun doesn't have to be up for the work to count.",
+   "Get good at the part where nobody cheers.",
+   "The next corner doesn't care why you slowed down at the last one.",
+   "Work you'd rather hide belongs in the log too.",
+   "Be exact when nobody's counting.",
+   "A rough patch is not the time to invent a new identity.",
+   "Take the hit to your ego before it costs you a clean rep.",
+   "A session done without swagger still goes in the bank.",
+   "Train the second half. Anyone can start fresh.",
+   "Rushing the quiet part only makes the loud part harder.",
+   "The road doesn't remember the days you nearly ran it.",
+   "Read the plan before you listen to your pride.",
+   "Anyone can carry a good mood. Carry your share on a bad day.",
+   "You don't have to turn every doubt into a meeting.",
+   "The point of practice is to make fewer decisions when it counts.",
+   "Pay attention to the rep you always rush.",
+   "When the pace fades, lose the panic before you lose the form.",
+   "Treat an easy mile as a skill, not an insult.",
+   "The worst compromise is doing bad work so you can say you did more.",
+   "Don't let your first thought write your final answer.",
+   "Your shoes know the doorway. Take them past it.",
+   "The clock keeps going when the music stops.",
+   "The small weights will show you what the big ones let you hide.",
+   "Be hard to distract, not hard to coach.",
+   "The floor is set by the days that don't make good stories.",
+   "Save the finish-line face for the finish line.",
+   "Carry less pride. Carry the load better.",
+   "The last set knows exactly what you did in the first.",
+   "Give your training partner an honest pace, not a generous prediction.",
+   "Some days ask for teeth. Some ask for restraint. Both ask you to show up.",
+   "The cold bar is only cold before you touch it.",
+   "Stop hunting for a breakthrough. Close the gap you can see.",
+   "The body remembers repetition better than intention.",
+   "If your plan depends on anger, it won't survive a quiet morning.",
+   "Fall in with the cadence before you fight for speed.",
+   "The reward for a good session is permission to stick to the plan.",
+   "Don't turn an ache into a contest with yourself.",
+   "A steep hill makes ambition honest.",
+   "The cleanest handoff starts before the other person reaches you.",
+   "If you come up short, come back with better information.",
+   "You are not behind because today calls for less.",
+   "When nobody checks your depth, check it yourself.",
+   "A bad week is a poor excuse to make it two.",
+   "Spend less time announcing your limits and more time measuring them.",
+   "Let the breath set the terms before the ego gets involved.",
+   "Your first lap shouldn't write a cheque your last lap can't pay.",
+   "You're training for a course, not a comment section.",
+   "The gap closes on ordinary days.",
+   "Don't throw away the next minute trying to win the last one back.",
+   "You know which work you've been avoiding. Start there.",
+   "The straps won't buckle themselves. Start with that.",
+   "Silence is where you find out if you meant it.",
+   "Don't speed up to escape the feeling of going slow.",
+   "If you're going to stop, stop for a reason you can defend tomorrow.",
+   "If your grip goes, reset it. Don't turn a slip into a surrender.",
+   "The bar rewards position before it rewards bravado.",
+   "The first alarm is a smaller opponent than the one you'll meet in June.",
+   "Don't make fresh promises with the work from yesterday still on the table.",
+   "Nothing gets easier because you refuse to measure it.",
+   "Work at a pace you can keep when the room gets loud.",
+   "A hard day doesn't have to end with a harder lesson.",
+   "The thing you repeat with care becomes the thing you can trust.",
+   "Better to walk in nervous than spend the morning wishing you'd gone.",
+   "You can carry doubt for a long way if you don't stop to feed it.",
+   "The training you skipped still leaves a mark. So does the next day you show up.",
+   "A strong finish doesn't need a reckless opening.",
+   "You don't have to win the next rep. You have to own it.",
+   "Your feet need instructions, not a verdict.",
+   "The load feels different after the turn. That's why you train the turn.",
+   "If you're chasing noise, start training without it.",
+   "An honest split beats a flattering memory.",
+   "The last thing fatigue should take is your attention.",
+   "Pay attention before it gets expensive.",
+   "Be stubborn about the goal and practical about the route.",
+   "The work doesn't need to look special to change you.",
+   "When your rhythm breaks, rebuild it one beat at a time.",
+   "You can't outpace the basics for long.",
+   "Train your patience before the taper tests it.",
+   "One clean decision now saves you five messy ones later.",
+   "Do the little things before they get big enough to ruin your day.",
+   "The hard part of doing less is trusting what you've already done.",
+   "The bag by the door is one less decision at dawn.",
+   "Your shoes are ready. Give your head the night off.",
+   "There is nothing worth proving in the last rehearsal.",
+   "Nerves don't erase six months of work.",
+   "You don't need to feel fast today to be ready to race.",
+   "Keep tomorrow simple. Know your pace and know your cues.",
+   "Leave your doubts in the bag. Bring the work to the line.",
+   "The clock can finally ask its question. Answer with the work.",
+   "The finish line isn't a personality. Be the same person tomorrow.",
+   "Learn from what the clock said. It didn't say everything.",
+   "A result ends a race, not the habits that got you there.",
+   "The page turns. Keep what made you hard to beat.",
+   "Recovery is what you owe the body that showed up.",
+   "Your next goal can wait until you've told the truth about this one.",
+   "Some victories are only obvious a week later.",
+   "The loud day is over. Go back to being good in the quiet.",
+   "A medal doesn't have to teach you what a bad split already did.",
+   "What you did when it got ugly is worth remembering.",
+   "The discipline you built stays yours after the crowd goes home."
+ ];
+ const panel = document.getElementById('daily-quote');
+ const text = document.getElementById('daily-quote-text');
+ const lisbon = new Intl.DateTimeFormat('en-GB', {
+  timeZone:'Europe/Lisbon', calendar:'gregory', numberingSystem:'latn',
+  year:'numeric', month:'numeric', day:'numeric'
+ });
+ const firstDay = Date.UTC(2026, 11, 11);
+ let displayedDay;
+ function update() {
+  const {year,month,day} = Object.fromEntries(lisbon.formatToParts(new Date()).map(({type,value}) => [type,value]));
+  // Subtract UTC midnights of Lisbon's calendar dates, so DST doesn't skew the counter.
+  const dayNumber = (Date.UTC(+year, +month - 1, +day) - firstDay) / 86400000;
+  if (dayNumber === displayedDay) return;
+  displayedDay = dayNumber;
+  text.textContent = lines[((dayNumber % lines.length) + lines.length) % lines.length];
+  panel.hidden = false;
+ }
+ update();
+ // Stay current across midnight in an open tab and on returning to the app.
+ setInterval(update, 1000);
+ addEventListener('pageshow', update);
+ document.addEventListener('visibilitychange', () => { if (!document.hidden) update(); });
+})();
+</script>
+<script>
+// ---------- dados ----------
+const START = new Date(2026,10,30);             // seg 30 nov 2026 (semana 1)
+const COACH_FROM = new Date(2027,0,4);          // seg 4 jan 2027
+const WEEKS = 30;
+const DAYN = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const MONTHN = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const iso = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add = (d,n) => {const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmt = d => d.getDate()+' '+MONTHN[d.getMonth()].slice(0,3).toLowerCase();
+
+// Provas (confirma sempre datas e inscrições nos sites oficiais)
+const DEFAULT_RACES = [
+ {id:'r12',date:'2026-12-19',name:'São Silvestre do Algarve (10,7 km)',where:'Albufeira (jardim junto à Câmara Municipal), 18h30',kind:'Estrada 10 km',role:'Inscrito. Sábado 19 dez, semana 3, uma semana antes da São Silvestre de Lisboa: corre a um ritmo controlado, sem prova a fundo.',url:'https://stopandgo.net/en/events/sao-silvestre-do-algarve-2026/prices'},
+ {id:'r0',date:'2026-12-26',name:'LIDL São Silvestre de Lisboa',where:'Lisboa (Avenida da Liberdade)',kind:'Estrada 10 km',role:'Sábado à noite, 21h30. Semana 4 em descarga com afinação e semana 5 de recuperação.',url:'https://www.saosilvestredelisboa.com/site/?ln=pt'},
+ {id:'r11',date:'2027-01-24',name:'Corrida das Fontes da Ericeira (10 km)',where:'Ericeira (hora e local exatos por confirmar)',kind:'Estrada 10 km',role:'Inscrito. Semana 8 (descarga): substitui a corrida longa de domingo, com afinação leve de quinta a sábado. Organização: Amigos do Atletismo de Mafra e CM Mafra, 1.ª edição.'},
+ {id:'r13',date:'2027-03-27',short:'Hybrid Day',tab:'hybrid',name:'Hybrid Day Santa Maria da Feira (Doubles Mixed)',where:'Europarque, Santa Maria da Feira (evento 26 e 27 mar)',kind:'Hybrid (pares mistos)',role:'Inscrito. Sábado 27 mar, semana 17. Participação, ao ritmo da dupla. Sem pico próprio nem taper dedicado.',url:'https://hybrid-day.com/s-m-feira-2027/'},
+ {id:'r14',date:'2027-05-15',short:'DEKA FIT',tab:'deka',name:'DEKA FIT Teams Lisboa (Spartan DEKA)',where:'Pala do Pavilhão de Portugal, Parque das Nações, Lisboa',kind:'Fitness racing (equipas)',role:'Inscrito com a Catarina (confirmação de 10 dez). Sábado 15 mai, semana 24, 6 semanas antes do ATHX. 10 zonas funcionais. Primeiro pico de rendimento.',url:'https://pt.spartan.com/en/races/lisboa-2027'},
+ {id:'r6',date:'2027-06-26',short:'ATHX',tab:'athx',name:'ATHX Lisbon 2027',where:'FIL, Parque das Nações, Lisboa',kind:'ATHX (pares)',role:'OBJETIVO. Inscrito: sábado 26 jun 2027, heat às 12:00. Pares: 275 € por dupla.',url:'https://athxgames.com/events/01krwyacecyw2jbmn851f35kkt',main:true}
+];
+const WEEK_OF = d => Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,10,30))/6048e5)+1;
+
+// fases
+function phase(w){
+ if(w<=5) return {k:'base0',n:'Base (sozinho)',c:'Começar com consistência. Técnica das estações, corrida fácil, sem carga máxima.'};
+ if(w<=13) return {k:'base',n:'Base com coach',c:'Coach e boxes de hybrid a partir de 4 jan. Volume de corrida sobe, força nos 3 levantamentos.'};
+ if(w<=21) return {k:'build',n:'Construção',c:'Intervalos, ritmo de prova, MetCon mais longos.'};
+ if(w<=28) return {k:'spec',n:'Específica ATHX',c:'Simulações da prova: corrida 2,4 a 3 km + SkiErg, MetCon X completo, força em fadiga.'};
+ if(w==29) return {k:'taper',n:'Afinação',c:'Volume baixa 40%, intensidade mantém-se.'};
+ return {k:'race',n:'Semana da prova',c:'Prova sábado 26, heat às 12:00.'};
+}
+const deload = w => (w%4===0 && w<29) || w===5;
+const testWeek = w => (w===13||w===26);
+
+function plan(w){
+ const p=phase(w), dl=deload(w), coach=w>=6, k=p.k;
+ const mon=add(START,(w-1)*7);
+ const days=[];
+ const longKm = Math.min(12, 8+Math.floor((w-1)*0.5));
+ const long = dl? Math.round(longKm*0.7): (k==='taper'?10:(k==='race'?0:longKm));
+ // corrida de qualidade
+ let q;
+ if(w===5) q=['Corrida fácil (recuperação)','30 a 35 min fácil, sem strides. Semana de recuperação depois da São Silvestre.'];
+ else if(k==='base0') q=['Corrida: progressivo + strides','10 min fácil, 20 a 25 min a ritmo confortável (RPE 6), 6 strides de 20 s. Termina com 5 min fácil.'];
+ else if(k==='base') q=dl?['Corrida: fartlek leve','30 min fácil com 6 x 1 min mais rápido.']:['Corrida: intervalos curtos',`Aquece 10 min. ${4+Math.floor((w-6)/2)} x 800 m a ritmo de 5 km, pausa 90 s. Arrefece 10 min.`];
+ else if(k==='build') q=dl?['Corrida: tempo curto','10 min fácil, 15 min a ritmo de 10 km, 10 min fácil.']:['Corrida: limiar',`Aquece 10 min. ${3+Math.floor((w-14)/3)} x 8 min a ritmo de limiar (RPE 7 a 8), pausa 2 min. Arrefece 10 min.`];
+ else if(k==='spec') q=dl?['Corrida + SkiErg curto','2 km ritmo de prova + 3 min SkiErg forte.']:['Corrida + SkiErg (ensaio da Endurance Zone)',`Corre ${w<25?'2,4':'3'} km a ritmo de prova e passa logo ao SkiErg, distância máxima em 5 a 6 min. 2 voltas se estiveres bem, com 5 min fácil entre elas.`];
+ else if(k==='taper') q=['Corrida: afinação','20 min fácil + 4 x 400 m a ritmo de prova.'];
+ else q=['Corrida: ativação (sexta)','15 a 20 min fácil + 4 strides. Só se te apetecer.'];
+ // sessões hybrid
+ const hybA = {
+  base0:['Hybrid A (sozinho): técnica + força base','Aquecimento 10 min (remo, bike, mobilidade). 4 x 5 agachamento a 70% (~85 kg no agachamento), 3 x 5 peso morto, 3 x 6 desenvolvimento com barra. Depois 5 x 250 m SkiErg técnica.'],
+  base:['Hybrid A (box): força dos 3 levantamentos','Foco Strength Zone: S2OH, agachamento, peso morto. 5 x 3 a 75 a 85% (agachamento ~90 a 100 kg), depois 10 min de SkiErg e remo.'],
+  build:['Hybrid A (box): força + engine','Força pesada nos 3 levantamentos (4 x 3 a 80 a 88% (agachamento ~95 a 105 kg)), depois 4 x (500 m remo + 10 DB G2OH).'],
+  spec:['Hybrid A (box): força sob fadiga','3 x (1 S2OH pesado + 2 agachamento pesado + 3 peso morto) com 3 min de pausa, a seguir 12 min Z3 (SkiErg/remo).'],
+  taper:['Hybrid A: manutenção','Levantamentos 3 x 2 a 80% (agachamento ~95 kg), curto.'],
+  race:['Hybrid A: ativação','15 min mobilidade, 3 x 2 levantamentos leves.']}[k];
+ const hybB = {
+  base0:['Hybrid B (sozinho): circuito estações','4 rondas: 12 DB G2OH, 12 DB bench press, 10 agachamentos com sandbag, 10 burpees sobre banco. Descansa 90 s.'],
+  base:['Hybrid B (box): MetCon X técnica','Estações da MetCon X em séries: RowErg, DB G2OH, DB bench, sandbag squats, sandbag carry, burpees over bench. Qualidade acima de ritmo.'],
+  build:['Hybrid B (box): MetCon X 15 a 18 min','Circuito MetCon X contínuo, 2 rondas a RPE 8. Regista o tempo.'],
+  spec:['Hybrid B (box): MetCon X completo','25 min de MetCon X como na prova (sandbag 50/30 kg conforme a categoria). Faz em dupla se o parceiro treinar contigo.'],
+  taper:['Hybrid B: MetCon curto','10 min MetCon X a ritmo de prova, parar fresco.'],
+  race:['Hybrid B: só mobilidade','20 min mobilidade e SkiErg suave.']}[k];
+ const sgText=['Small group (Hive)','Mantém a tua sessão habitual.' + (dl?' Semana de descarga: sem ir ao limite.':'')];
+ const tests=testWeek(w)?['Teste de força (Strength Zone)','Sessão A vira teste: 1RM S2OH, 2RM agachamento, 3RM peso morto, com 1 min entre tentativas como na prova. Regista os valores.']:null;
+ const longT=['Corrida longa',`${long} km em ritmo fácil (conversa possível).${long>=14?' Leva gel e água, treina a alimentação.':''}`];
+ const slot=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc:desc,extra});
+ days.push(slot(0,'sg',...sgText));
+ days.push(slot(1,'run',...q));
+ const A = tests||hybA;
+ days.push(slot(2,'box',coach?A[0]:hybA[0],coach?A[1]:hybA[1]));
+ days.push(slot(3,'box',hybB[0].replace('Hybrid B','Hyrox (Boarland)'),hybB[1]));
+ if(k==='race'){
+  days.push(slot(4,'run',...q));
+  days.push(slot(5,'race','ATHX LISBON, FIL','Dia da prova: a tua heat é às 12:00. Confirma o check-in e o horário de chegada no email da organização.'));
+  days.push(slot(6,'race','ATHX LISBON, dia 2 / recuperação','Recuperação: caminhada e mobilidade.'));
+ } else {
+  days.push(slot(4,'sg',...sgText));
+  days.push(slot(5,'run','Corrida de sábado',dl?'25 a 30 min fácil (RPE 4), sem strides.':'35 a 40 min fácil (RPE 4 a 5) com 4 strides no fim. Por agora o sábado é corrida; quando o plano do coach chegar, volta a ser revisto.'));
+  days.push(slot(6,'run',...longT));
+ }
+ if(w===1){
+  const raw=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[1]=raw(1,'run','Corrida fácil (PT cancelado)','PT de hoje cancelado. 35 a 40 min fácil (RPE 4 a 5) com 4 strides no fim. A corrida de qualidade desta semana é no domingo 6 dez.');
+  days[2]=raw(2,'box','Hyrox em Boarland (13h)','Treino de Hyrox na Boarland às 13h. Sem corrida de qualidade hoje: a corrida de qualidade desta semana é no domingo 6 dez.');
+  days[5]=raw(5,'box',hybB[0]+' (opcional)','Não realizado: dia fora em Fronteira TT. Esta sessão era opcional. '+hybB[1],'opt');
+  days[6]=raw(6,'run','Corrida de qualidade: 5 x 1000 m','Hoje, domingo 6 dez: corrida de qualidade no lugar da corrida longa. Aquecimento: 12 a 15 min bem fáceis + 4 progressões de 60 a 80 m. Depois, 5 x 1000 m a ritmo de prova de 10 km, com 2 min de trote muito leve entre séries. Volta à calma: 10 min fáceis. Total aproximado: 8 a 9 km.');
+  days[3]=raw(3,'box','Último PT (9h30) + cardio: ski e remo','Último PT às 9h30 no Hive (30 min, hipertrofia). Depois do PT, cardio leve: 20 a 25 min a ritmo moderado (esforço 6/10, consegues falar em frases curtas), a alternar 5 min de ski e 5 min de remo, 4 a 5 blocos. Opcional: últimos 2 blocos um pouco mais fortes, nunca no máximo. Remo: 20 a 24 strokes/min, damper 4 a 6. Ski: 28 a 34 strokes/min, resistência 4 a 6 (baixa um ponto se estiveres a forçar). Sem corrida nem intervalos hoje: Hive amanhã e corrida de qualidade no domingo. Daqui para a frente não há mais PT.');
+ }
+ if(w===2){
+  const s2=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[1]=s2(1,'sg','Small group (Hive)','Terça 8: small group no Hive em vez da corrida progressivo + strides, como decidiste no dia. A corrida de qualidade desta semana ficou por fazer; se quiseres recuperá-la, troca a corrida fácil de sábado por ela.');
+  days[2]=s2(2,'box','Hyrox em Boarland (13h): Taper Session','Quarta 9, aula Hybrid Training das 13h com o Filipe (WOD na Fitrack): Taper Session, suave e contínua. Aquecimento: 3 min de trote fácil, 10 lunges, 10 glute bridges, 10 bird dogs (esq+dir=1), 10 air squats, 10 good mornings; depois 2 voltas de 15 s bike, 3 Russian KB swings, 15 s sled drag, 15 s bike, 3 glute bridges com pausa no topo, 15 s hollow hold, com 1 min de descanso entre voltas, a subir para o ritmo e a carga do treino. WOD: AMRAP de 30 min a ritmo fácil, 60 a 70% da FC máxima: 90 s de bike, 10 Russian kettlebell swings, 30 s de sled drag (carga que permita movimento contínuo), 90 s de bike, 10 glute bridges com pausa de 1 s no topo, 30 s de hollow body hold. O objetivo é completar as rondas, não o ritmo: mantém RPE 4 a 5. Nota do box: fim do taper deles com uma sessão fácil de 30 min.');
+ }
+ if(w===2){
+ const th=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+ days[3]=th(3,'box','Força + SkiErg e bicicleta (10 dez)','Quinta 10 dez: treino de força (RPE 6 a 7): Chest Supported Dumbbell Row, 3 x 10 com 20 a 22 kg por haltere; Lat Pulldown, 3 x 10 a 12 com 45 a 50 kg; Single Arm Ground to Overhead, 2 x 5 por braço com 12 kg; Dumbbell Chest Press, 2 x 10 com 20 kg por haltere; Face Pull, 2 x 15 com 15 a 20 kg; Triceps Pushdown, 2 x 12 com 20 a 25 kg. Cardio adicional: 20 min de SkiErg (4 417 m) e 40 min de bicicleta (15 780 m). Não foi ao Hyrox na Boarland hoje.');
+ }
+ if(w===2){
+  const sa=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[5]=sa(5,'rest','Estágio de enduro (sem corrida)','Sábado 12: sem treino. Estágio de enduro de 2 horas.');
+  days[6]=sa(6,'run','Corrida leve na passadeira e treino híbrido','Domingo 13: no lugar da corrida longa.');
+ }
+ if(w===4){
+  const r4=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[1]=r4(1,'run','Corrida: afinação São Silvestre','10 min fácil, 4 x 400 m a ritmo de 10 km (RPE 7), pausa 90 s, 5 min fácil. Curto, sem fadiga.');
+  days[0]=r4(0,'sg','Small group (Hive), leve','Segunda 21: vai à sessão habitual, mas a meio gás. Sem ir ao limite e sem séries pesadas de pernas.');
+  days[2]=r4(2,'box','Hybrid leve (sem carga pesada)','Quarta 23: 20 a 30 min de técnica das estações a ritmo fácil. Sem séries pesadas nem fadiga. É a última sessão de força antes da prova.');
+  days[3]=r4(3,'run','Corrida curta de ativação (opcional)','Quinta 24: 15 a 20 min fácil com 4 strides de 20 s. Só se te apetecer.','opt');
+  days[4]=r4(4,'run','Descanso (Natal)','Dia 25: descanso. Pernas frescas para sábado. Se te apetecer, 10 min de mobilidade.');
+  days[5]=r4(5,'race','LIDL São Silvestre de Lisboa (10 km)','Sábado 26, 21h30, Avenida da Liberdade. Dia leve, come e hidrata-te bem, aquece 10 a 15 min fácil antes da partida.');
+  days[6]=r4(6,'run','Recuperação','Caminhada ou 20 min muito fácil, mais mobilidade. Sem treino a sério.');
+ }
+ if(w===5){
+  const hol=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[2]=hol(2,'run','Férias no Norte: funcional ou corrida','Quarta 30: sem Boarland. 30 a 40 min de treino funcional (agachamentos, flexões, remada com mochila, prancha) ou corrida fácil de 30 min.');
+  days[3]=hol(3,'run','Férias no Norte: corrida ou funcional','Quinta 31: sem Boarland. 30 a 35 min fácil com 4 strides, ou treino funcional curto.');
+  days[4]=hol(4,'run','Férias no Norte: corrida ou funcional (em vez do small group)','Sexta 1 jan: 30 min fácil ou treino funcional leve. Sem pesos pesados.');
+  days[5]=hol(5,'run','Férias no Norte: corrida fácil','Sábado 2 jan: 25 a 35 min fácil. Se voltares no dia 3, a corrida longa de domingo mantém-se.');
+ }
+ // Semana 8: Corrida das Fontes da Ericeira, domingo 24 jan (10 km), afinação leve
+ if(w===8){
+  const fo=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[3]=fo(3,'box','Hyrox (Boarland): leve, afinação','Quinta 21 jan: Hyrox em modo leve, 60 a 70% do esforço, sem séries até à falha. Prova no domingo.');
+  days[4]=fo(4,'sg','Small group (Hive): meio esforço','Sexta 22 jan: sessão habitual a meio esforço, sem pesos pesados nem pernas cansadas. Dorme bem.');
+  days[5]=fo(5,'run','Corrida: ativação pré-prova','Sábado 23 jan: 15 a 20 min fácil + 4 strides de 20 s. Prepara o equipamento e o dorsal.');
+  days[6]=fo(6,'race','Corrida das Fontes da Ericeira (10 km)','Dia da prova, no lugar da corrida longa. Aquecimento 10 a 15 min fáceis + 4 strides. Corre ao ritmo de 10 km, controlado na primeira metade. Volta à calma 5 a 10 min. Confirma a hora de partida e o local no email da organização.');
+ }
+ // Semana 17: Hybrid Day Santa Maria da Feira, sabado 27 mar (Doubles Mixed), afinacao
+ if(w===17){
+  const hd=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[0]=hd(0,'sg','Small group (Hive), meio esforço','Segunda 22: sessão habitual a meio esforço, sem séries pesadas de pernas.');
+  days[1]=hd(1,'run','Corrida: afinação Hybrid Day','10 min fácil, 4 x 400 m a ritmo de prova (RPE 7), pausa 90 s, 5 min fácil. Curto, sem fadiga.');
+  days[2]=hd(2,'box','Hyrox (Boarland): ensaio em dupla','Quarta 24: última sessão a sério. 15 a 20 min de circuito a ritmo de prova, se possível com a tua dupla, a treinar as trocas de estação. Sem ir à falha.');
+  days[3]=hd(3,'run','Corrida curta de ativação (opcional)','Quinta 25: 15 a 20 min fácil + 4 strides de 20 s. Só se te apetecer. Prepara o equipamento e a comida de prova.','opt');
+  days[4]=hd(4,'run','Descanso e viagem para Santa Maria da Feira','Sexta 26: sem treino. 10 min de mobilidade, hidrata-te, come hidratos. Dorme bem.');
+  days[5]=hd(5,'race','HYBRID DAY: Santa Maria da Feira (Doubles Mixed)','Sábado 27, Europarque. Aquecimento 10 a 15 min fáceis + mobilidade. Começa controlado, o ritmo de dupla é o que conta. Confirma a hora da tua wave e o briefing no email da organização.');
+  days[6]=hd(6,'run','Recuperação','Domingo 28: caminhada ou 20 min muito fácil, mais mobilidade. Sem corrida longa.');
+ }
+ // Semana 24: DEKA FIT Teams Lisboa, sabado 15 mai
+ if(w===24){
+  const dk=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[3]=dk(3,'box','Hyrox (Boarland): leve, afinação','Quinta 13: Hyrox em modo leve, 60 a 70% do esforço, sem séries até à falha. Prova no sábado.');
+  days[4]=dk(4,'run','Descanso ou ativação curta','Sexta 14: sem treino ou 15 min fácil + 4 strides. Mobilidade, hidrata-te, come hidratos.');
+  days[5]=dk(5,'race','DEKA FIT Teams Lisboa (com a Catarina)','Sábado 15, Parque das Nações. Horário preliminar das equipas 14:00 a 18:10, confirma a tua wave no email da organização. Aquecimento 10 a 15 min + mobilidade, começa controlado.');
+  days[6]=dk(6,'run','Recuperação','Domingo 16: caminhada ou 20 min muito fácil. Sem corrida longa.');
+ }
+ if(w===18){
+  const hr=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[0]=hr(0,'sg','Small group (Hive), leve','Segunda 29: volta ao ritmo, sem ir ao limite. Recuperação do Hybrid Day.');
+  days[1]=hr(1,'run','Corrida fácil (recuperação)','30 a 35 min fácil, sem strides nem intervalos. Os intervalos voltam na semana seguinte.');
+ }
+ // Algarve 17 a 20 dez: so corrida, sem pesos
+ if(w===3){
+  const al=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
+  days[3]=al(3,'run','Algarve: corrida fácil','Quinta 17, ida para o Algarve. 30 a 40 min fácil, sem pesos (sem ginásio).');
+  days[4]=al(4,'run','Algarve: corrida fácil + strides','Sexta 18: 25 a 30 min fácil + 4 strides de 20 s. Curto, para chegar fresco à prova. Sem pesos. Kits em Albufeira das 15h às 19h.');
+  days[5]=al(5,'race','São Silvestre do Algarve (10,7 km)','Sábado 19, partida às 18h30 junto à Câmara de Albufeira (kits 10h às 17h30). Aquecimento 10 a 15 min fáceis + 4 strides. Ritmo de 10 km controlado, sem ir a fundo: a São Silvestre de Lisboa é a 26. Volta à calma 5 min. Inscrito.');
+ days[6]=al(6,'run','Corrida de recuperação','Domingo 20: 30 a 35 min muito fácil, sem strides, em vez da corrida longa. Regresso do Algarve.');
+ }
+ // Viagem Tailândia: 25 fev a 11 mar 2027 (voos Emirates, reserva X3J998)
+ days.forEach(d=>{
+  const t=d.date.getTime(), f=(y,m,dd)=>new Date(y,m,dd).getTime();
+  if(t<f(2027,1,25)||t>f(2027,2,11)) return;
+  const gym=lbl=>{
+   if(d.type==='sg'||d.type==='box'){d.title+=' (ginásio do hotel)';d.desc=lbl+' Sem box nem small group. Faz uma versão no ginásio do hotel com o material que houver. '+d.desc}
+   else if(d.type==='run'){d.desc=lbl+' Corre cedo, por causa do calor. '+d.desc}
+  };
+  const travel=(ti,de)=>{d.type='run';d.title=ti;d.desc=de;d.extra='opt'};
+  if(t===f(2027,1,25)) travel('Viagem: Lisboa para Banguecoque','Voo EK192 às 13:35, escala em Dubai, chegada a Banguecoque a 26 fev às 12:55. Dia de descanso, só mobilidade se te apetecer.');
+  else if(t===f(2027,2,11)) travel('Viagem: Dubai para Lisboa','Voo EK193 às 14:30, chegada às 19:10. Descanso.');
+  else if(t===f(2027,2,9)) gym('Phuket, voo para Dubai às 19:05: treina só de manhã e leve.');
+  else if(t===f(2027,2,10)) gym('Escala em Dubai (9 a 11 mar).');
+  else if(t<f(2027,2,1)) gym('Banguecoque (26 fev a 1 mar).');
+  else gym('Phuket (1 a 9 mar).');
+ });
+ // a 3ª sessão de small group é opcional; só mostra se não for semana de prova de corrida
+ return {w,p,dl,mon,days,long};
+}
+
+// ---------- estado ----------
+const DONE_KEY='athx_done_by_day';
+function readSaved(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
+const key = s => iso(s.date);
+const checkDates = new Set(Array.from({length:WEEKS},(_,i)=>plan(i+1).days).flat().map(key));
+const record = v => v!==null && typeof v==='object' && !Array.isArray(v);
+function normalizeChecks(data){
+ const checks={};
+ if(record(data))for(const [k,v] of Object.entries(data)){
+  const d=k.slice(0,10);
+  if((v===1||v===true)&&checkDates.has(d)&&(k===d||k[10]==='-'))checks[d]=1;
+ }
+ return checks;
+}
+// Restore old checks by date without modifying the legacy data.
+const byDay=readSaved(DONE_KEY);
+// Official entries always come from the current plan. Keep local additions, not old snapshots of official data.
+const localRaces=readSaved('athx_races');
+const customRaces=Array.isArray(localRaces)?localRaces.filter(r=>r?.custom===true&&typeof r.id==='string'&&/^c\d+$/.test(r.id)&&typeof r.name==='string'&&typeof r.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)):[];
+const S = {done:normalizeChecks(record(byDay)?byDay:readSaved('athx_done')),
+ races:[...DEFAULT_RACES,...customRaces].sort((a,b)=>a.date.localeCompare(b.date)),
+ notes:readSaved('athx_notes')||{}};
+let checkSaveFailed=false;
+function saveChecks(){
+ try{localStorage.setItem(DONE_KEY,JSON.stringify(S.done));checkSaveFailed=false;return true}
+ catch{checkSaveFailed=true;return false}
+}
+const save=()=>{localStorage.setItem('athx_races',JSON.stringify(S.races));localStorage.setItem('athx_notes',JSON.stringify(S.notes))};
+const today = new Date(); today.setHours(0,0,0,0);
+const curWeek = Math.min(WEEKS,Math.max(1,WEEK_OF(today)));
+
+function raceFor(d){return S.races.filter(r=>r.date===iso(d))}
+
+// ---------- periodização e registo local ----------
+const ATHLETE_KEY='athx_athlete_v1', BASELINE='2026-12-14';
+const TYPES={sg:'Small Group',box:'HYROX',run:'Corrida',race:'Prova',rest:'Descanso',strength:'Força',other:'Outro'};
+const PURPOSES={strength:'Força',endurance:'Resistência aeróbia',threshold:'Limiar',conditioning:'Condicionamento de alta intensidade',specific:'Preparação específica',recovery:'Recuperação'};
+const LEVELS={easy:'Leve',mid:'Moderada',hard:'Alta'};
+const PRIORITIES={r14:'Prioridade 1 · Pico DEKA FIT Teams',r6:'Prioridade 2 · Pico ATHX Lisboa',r13:'Prioridade 3 · Participação, sem pico próprio'};
+const priority=r=>PRIORITIES[r.id]||(r.custom?'Prioridade não definida':'Corrida de desenvolvimento');
+const PHASES=[
+ ['2026-11-30','base','Base aeróbia e força','Consistência aeróbia, Zona 2, técnica de corrida e força de base.'],
+ ['2027-02-01','feb','Força e resistência','Força, eficiência aeróbia e resistência muscular. Progredir a corrida sem somar uma sessão extra.'],
+ ['2027-03-01','deka','Preparação DEKA','Introduzir trabalho DEKA numa sessão existente: eficiência nas estações, transições e esforço sustentável. Hybrid Day é participação ao ritmo da dupla, sem taper próprio.'],
+ ['2027-04-01','deka-build','Intensificação DEKA','Condicionamento específico e simulações controladas no lugar de uma sessão, mantendo força. Validar os detalhes com o coach.'],
+ ['2027-05-03','deka-taper','Taper e pico DEKA','Reduzir volume e manter estímulos breves e controlados. Priorizar a recuperação até à prova de 15 de maio.'],
+ ['2027-05-16','post-deka','Recuperação e transição','Depois do DEKA, voltar ao volume gradualmente. Não retomar intensidade alta logo a seguir.'],
+ ['2027-05-24','athx','Preparação específica ATHX','Treinar força e resistência em condições de prova, movimentos confirmados e trocas em dupla. Validar simulações com o coach.'],
+ ['2027-06-12','athx-taper','Taper e pico ATHX','Duas semanas até à prova: reduzir volume, manter ativação neuromuscular e priorizar recuperação.']
+];
+const phaseAt=s=>PHASES.slice().reverse().find(p=>p[0]<=s)||PHASES[0];
+const localDate=x=>new Date(x+'T12:00:00');
+function validDate(x){return typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(+localDate(x))&&iso(localDate(x))===x}
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const athWeek=WEEK_OF;
+function raceSlot(d,r,prior){return {...d,type:'race',title:r.name,desc:(prior?.type==='race'?prior.desc:r.where)+(r.id==='r13'?' Participação ao ritmo da dupla; sem objetivo de tempo.':''),purpose:'specific',priority:priority(r),race:true,regular:false,minutes:null}}
+function enrich(d){
+ const stamped=iso(d.date),idx=(d.date.getDay()+6)%7;
+ const p=phaseAt(stamped), type=d.type;
+ return {...d,phase:p[2],purpose:type==='run'?'endurance':type==='box'||type==='race'?'specific':type==='sg'?'strength':'recovery',level:'',minutes:null,regular:false,
+  ...(type==='race'?{race:true}:{}),...(idx===6&&type==='race'&&d.title.includes('recuperação')?{type:'rest',purpose:'recovery',race:false}:{})};
+}
+function scheduled(w){
+ const legacy=plan(w), phases=[...new Set(legacy.days.map(d=>phaseAt(iso(d.date))))];
+ const p={n:phases.map(x=>x[2]).join(' / '),c:phases.map(x=>x[3]).join(' ')};
+ const days=legacy.days.map((prev,i)=>{
+  const stamp=iso(prev.date), f=phaseAt(stamp), orig=enrich(prev);
+  if(stamp<BASELINE)return orig;
+  const transition=['deka-taper','post-deka','athx-taper'].includes(f[1]);
+  const mk=(type,title,desc,purpose,level='',regular=false)=>({...orig,type,title,desc,purpose,level,regular,extra:undefined,race:false});
+  const rest=(desc='Dia sem treino. Caminhada ou mobilidade leve são opcionais.')=>mk('rest','Descanso',desc,'recovery');
+  let d;
+  if(i===0||i===4)d=mk('sg','Small Group (Hive) · 10:00',transition?'Força e condicionamento com volume reduzido nesta fase. Confirmar a adaptação com o coach.':'Força, condicionamento e cardio. Ajustar a carga de pernas à sessão seguinte, sem adicionar outra sessão.','strength','',!transition);
+  if(i===1||i===3){
+   const t=i===1?'13:00':'12:00';
+   const focus={deka:'Foco do bloco: técnica das zonas DEKA e transições.', 'deka-build':'Foco do bloco: progressão específica e simulação controlada, dentro de uma sessão e após validação.', athx:'Foco do bloco: movimentos confirmados do ATHX e preparação em dupla, sem duplicar sessões.'};
+   d={...mk('box','HYROX (Boarland) · '+t,`Horário fixo. ${transition?'Ajustar o volume e a intensidade à fase com o coach; não mover a aula automaticamente.':focus[f[1]]||'Aula do box; regista duração, intensidade e estações feitas.'}`,'specific','',!transition),fixed:true,time:t};
+  }
+  if(i===2)d=transition?rest('Recuperação entre as aulas de HYROX.'):mk('run','Corrida fácil · Zona 2','Esforço confortável, conversa possível. Se ainda houver fadiga de terça, propor recuperação em vez de corrida.','endurance','easy',true);
+  if(i===5)d=transition?mk('run','Corrida leve ou recuperação','Volume reduzido nesta fase; confirmar a sessão concreta com o coach. Nada a compensar.','recovery','easy'):mk('run','Corrida de sábado','Base aeróbia por defeito. Limiar ou intervalos apenas se o bloco e a recuperação o justificarem, após consulta e aprovação.','endurance','easy',true);
+  if(i===6)d=rest();
+  // Preserve published exceptions and actual historical days. No calendar or booking mutations.
+  if(w===3&&i===2)d=mk('sg','Small Group (Hive) · 10:00','Exceção só desta semana: Small Group às 10h em vez do HYROX das 13h. Nas semanas seguintes o HYROX mantém-se à terça às 13h.','strength','',true);
+  if(w===3&&i===1)d=mk('sg','Small Group (Hive) · 10:00','Exceção só desta semana: Small Group às 10h em vez da corrida de terça. Força, condicionamento e cardio.','strength','',true);
   if(w===3&&i===3)d=rest('Sem HYROX nesta data, conforme a agenda desta semana. A viagem começa no sábado.');
   if(w===3&&i===4)d={...d,desc:'Small Group às 10:00 constava da agenda. Cinema e festa da empresa. A sugestão de descansar antes da prova não foi aplicada nem cancela a vaga.'};
   if(w===3&&i===6)d=rest('Regresso do Algarve. Recuperação após a corrida.');
