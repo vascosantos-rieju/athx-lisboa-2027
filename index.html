@@ -349,7 +349,7 @@ const fmt = d => d.getDate()+' '+MONTHN[d.getMonth()].slice(0,3).toLowerCase();
 
 // Provas (confirma sempre datas e inscrições nos sites oficiais)
 const DEFAULT_RACES = [
- {id:'r12',date:'2026-12-19',name:'São Silvestre do Algarve (10,7 km)',where:'Albufeira (jardim junto à Câmara Municipal), 18h30',kind:'Estrada 10 km',role:'Inscrito. Sábado 19 dez, semana 3, uma semana antes da São Silvestre de Lisboa: corre a um ritmo controlado, sem prova a fundo.',url:'https://stopandgo.net/en/events/sao-silvestre-do-algarve-2026/prices'},
+ {id:'r12',date:'2026-12-19',name:'São Silvestre do Algarve (10,7 km)',where:'Albufeira (jardim junto à Câmara Municipal), 18h30',kind:'Estrada 10 km',role:'Inscrito. Sábado 19 dez, semana 3, uma semana antes da São Silvestre de Lisboa. Sem objetivo de tempo: participação, corre como te sentires e diverte-te.',url:'https://stopandgo.net/en/events/sao-silvestre-do-algarve-2026/prices'},
  {id:'r0',date:'2026-12-26',name:'LIDL São Silvestre de Lisboa',where:'Lisboa (Avenida da Liberdade)',kind:'Estrada 10 km',role:'Sábado à noite, 21h30. Semana 4 em descarga com afinação e semana 5 de recuperação.',url:'https://www.saosilvestredelisboa.com/site/?ln=pt'},
  {id:'r15',date:'2027-01-03',name:'Vulcan Trail 2027',where:'Igreja Nova, Mafra — partida no Campo de Futebol do GD Igreja Nova (Rua do Campo da Bola). Trail Longo K20+ 09h00 · Trail Curto K12+ 09h30 · Caminhada 09h35',kind:'Trail',role:'Domingo 3 jan, semana 5 (recuperação depois da São Silvestre): fica no lugar da corrida longa. Distância por escolher: Trail Curto K12+ ou Trail Longo K20+. Inscrição por confirmar — aberta até 27 dez 2026 no site oficial, com pagamento por multibanco.',url:'https://www.trilhoperdido.com/eventos'},
  {id:'r11',date:'2027-01-24',name:'Corrida das Fontes da Ericeira (10 km)',where:'Ericeira (hora e local exatos por confirmar)',kind:'Estrada 10 km',role:'Inscrito. Semana 8 (descarga): substitui a corrida longa de domingo, com afinação leve de quinta a sábado. Organização: Amigos do Atletismo de Mafra e CM Mafra, 1.ª edição.'},
@@ -601,9 +601,9 @@ function scheduled(w){
   if(i===6)d=rest();
   // Preserve published exceptions and actual historical days. No calendar or booking mutations.
   if(w===3&&i===2)d=mk('sg','Small Group (Hive) · 10:00','Exceção só desta semana: Small Group às 10h em vez do HYROX das 13h. Nas semanas seguintes o HYROX mantém-se à terça às 13h.','strength','',true);
-  if(w===3&&i===1)d=mk('sg','Small Group (Hive) · 10:00','Exceção só desta semana: Small Group às 10h em vez da corrida de terça. Força, condicionamento e cardio.','strength','',true);
-  if(w===3&&i===3)d=rest('Sem HYROX nesta data, conforme a agenda desta semana. A viagem começa no sábado.');
-  if(w===3&&i===4)d={...d,desc:'Small Group às 10:00 constava da agenda. Cinema e festa da empresa. A sugestão de descansar antes da prova não foi aplicada nem cancela a vaga.'};
+  if(w===3&&i===1)d=mk('run','Corrida de terça · ritmo vivo','Sem Small Group nem HYROX nesta terça: a corrida passa a ser a sessão de qualidade da semana. Cerca de 40 min em plano: 10 a 12 min fáceis com 3 a 4 acelerações de 15 s, 20 min a ritmo vivo mas controlado (RPE 6 a 7, só consegues dizer frases curtas) e 8 a 10 min a soltar. A ideia é acabar a sentir que ainda tinhas mais uns minutos nesse ritmo. Se acordares com as pernas pesadas, troca por 35 a 40 min fáceis e corta o bloco rápido. Massagem de terça: recuperação, sem trabalho profundo nas pernas.','threshold','mid',true);
+  if(w===3&&i===3)d={...mk('box','HYROX (Boarland) · 11:45','Confirmado por ti para quinta. Sessão normal, sem ir ao máximo: a São Silvestre é dois dias depois e tem 175 m de desnível acumulado.','specific','',true),fixed:true,time:'11:45'};
+  if(w===3&&i===4)d={...d,desc:'Small Group às 10:00 confirmado. Cinema e festa da empresa à noite. Sessão normal, sem bater recordes antes da prova de sábado.'};
   if(w===3&&i===6)d=rest('Regresso do Algarve. Recuperação após a corrida.');
   if(w===4){
    if(i===2)d=rest('Recuperação antes da São Silvestre; bloco de afinação já previsto.');
@@ -1075,4 +1075,4 @@ document.getElementById('cd').addEventListener('click',event=>{
 });
 </script>
 </body>
-</html>
+  </html>
