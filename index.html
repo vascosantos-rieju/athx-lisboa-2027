@@ -495,7 +495,7 @@ function plan(w){
   const al=(i,type,t,desc,extra)=>({date:add(mon,i),type,title:t,desc,extra});
   days[3]=al(3,'run','Algarve: corrida fácil','Quinta 17, ida para o Algarve. 30 a 40 min fácil, sem pesos (sem ginásio).');
   days[4]=al(4,'run','Algarve: corrida fácil + strides','Sexta 18: 25 a 30 min fácil + 4 strides de 20 s. Curto, para chegar fresco à prova. Sem pesos. Kits em Albufeira das 15h às 19h.');
-  days[5]=al(5,'race','São Silvestre do Algarve (10,7 km)','Sábado 19, partida às 18h30 junto à Câmara de Albufeira (kits 10h às 17h30). Aquecimento 10 a 15 min fáceis + 4 strides. Ritmo de 10 km controlado, sem ir a fundo: a São Silvestre de Lisboa é a 26. Volta à calma 5 min. Inscrito.');
+  days[5]=al(5,'race','São Silvestre do Algarve (10,7 km)','Sábado 19, partida às 18h30 junto à Câmara de Albufeira (kits 10h às 17h30). Sem objetivo de tempo: participação, a divertir-te. Aquecimento 10 a 15 min fáceis + 4 strides. Ritmo de 10 km controlado, sem ir a fundo: a São Silvestre de Lisboa é a 26. Volta à calma 5 min. Inscrito.');
  days[6]=al(6,'run','Corrida de recuperação','Domingo 20: 30 a 35 min muito fácil, sem strides, em vez da corrida longa. Regresso do Algarve.');
  }
  // Viagem Tailândia: 25 fev a 11 mar 2027 (voos Emirates, reserva X3J998)
@@ -601,8 +601,8 @@ function scheduled(w){
   if(i===6)d=rest();
   // Preserve published exceptions and actual historical days. No calendar or booking mutations.
   if(w===3&&i===2)d=mk('sg','Small Group (Hive) · 10:00','Exceção só desta semana: Small Group às 10h em vez do HYROX das 13h. Nas semanas seguintes o HYROX mantém-se à terça às 13h.','strength','',true);
-  if(w===3&&i===1)d=mk('run','Corrida de terça · ritmo vivo','Sem Small Group nem HYROX nesta terça: a corrida passa a ser a sessão de qualidade da semana. Cerca de 40 min em plano: 10 a 12 min fáceis com 3 a 4 acelerações de 15 s, 20 min a ritmo vivo mas controlado (RPE 6 a 7, só consegues dizer frases curtas) e 8 a 10 min a soltar. A ideia é acabar a sentir que ainda tinhas mais uns minutos nesse ritmo. Se acordares com as pernas pesadas, troca por 35 a 40 min fáceis e corta o bloco rápido. Massagem de terça: recuperação, sem trabalho profundo nas pernas.','threshold','mid',true);
-  if(w===3&&i===3)d={...mk('box','HYROX (Boarland) · 11:45','Confirmado por ti para quinta. Sessão normal, sem ir ao máximo: a São Silvestre é dois dias depois e tem 175 m de desnível acumulado.','specific','',true),fixed:true,time:'11:45'};
+  if(w===3&&i===1)d={...mk('run','Corrida de terça · ritmo vivo','Sem Small Group nem HYROX nesta terça: a corrida passa a ser a sessão de qualidade da semana. Cerca de 40 min em plano: 12 min fáceis, 20 min a ritmo vivo mas controlado (RPE 6 a 7, só consegues dizer frases curtas) e 8 min a soltar. A ideia é acabar a sentir que ainda tinhas mais uns minutos nesse ritmo. Se acordares com as pernas pesadas, troca por 35 a 40 min fáceis e corta o bloco rápido.','threshold','mid',true),minutes:40};
+  if(w===3&&i===3)d=mk('box','HYROX (Boarland)','Confirmado por ti para quinta. Sessão normal, sem ir ao máximo: a São Silvestre é dois dias depois e tem 175 m de desnível acumulado.','specific','',true);
   if(w===3&&i===4)d={...d,desc:'Small Group às 10:00 confirmado. Cinema e festa da empresa à noite. Sessão normal, sem bater recordes antes da prova de sábado.'};
   if(w===3&&i===6)d=rest('Regresso do Algarve. Recuperação após a corrida.');
   if(w===4){
@@ -1075,4 +1075,4 @@ document.getElementById('cd').addEventListener('click',event=>{
 });
 </script>
 </body>
-  </html>
+             </html>
