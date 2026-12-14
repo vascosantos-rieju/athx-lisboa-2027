@@ -87,6 +87,8 @@ a{color:#ffad76}.note{color:var(--mut);font-size:13px}
 .daily-quote-label{margin:0 0 3px;color:#ffb07a;font-size:10px;letter-spacing:.13em;font-weight:900;text-transform:uppercase}
 .daily-quote blockquote,.daily-quote blockquote p{margin:0}
 .daily-quote blockquote{max-width:54ch;color:var(--tx);font-size:clamp(16px,3.9vw,20px);line-height:1.25;font-style:italic;font-weight:800;overflow-wrap:anywhere}
+#athx-sync-login label{display:block;margin-top:10px;color:var(--mut)}
+#athx-sync-login input{display:block;width:100%;max-width:420px;margin-top:4px;padding:8px 9px;border:1px solid var(--line);background:#090909;color:var(--tx);font:inherit;font-size:16px;min-height:44px}
 </style>
 </head>
 <body>
@@ -849,7 +851,7 @@ function validOverride(stamp,d){
 function validCoach(n){return record(n)&&validDate(n.date)&&own(NOTE_KINDS,n.kind)&&(own(SOURCE,n.source)||n.source==='approved')&&typeof n.context==='string'&&n.context.length<=256&&typeof n.text==='string'&&n.text.length<=30000&&(!n.target||validDate(n.target)&&checkDates.has(n.target))}
 function validBackup(x){return record(x)&&x.format==='road-to-athx-athlete'&&x.version===1&&record(x.athlete)&&record(x.athlete.sessions)&&record(x.athlete.overrides)&&Array.isArray(x.athlete.coach)&&Object.entries(x.athlete.sessions).every(([d,s])=>validDate(d)&&validSession(s))&&Object.entries(x.athlete.overrides).every(([d,s])=>validOverride(d,s))&&x.athlete.coach.every(validCoach)&&(!x.athlete.coachUrl||!!coachLink(x.athlete.coachUrl))&&record(x.checks)&&Object.entries(x.checks).every(([d,v])=>checkDates.has(d)&&v===1)&&record(x.notes)&&Object.entries(x.notes).every(([k,v])=>/^(free|n[0-4])$/.test(k)&&typeof v==='string')&&Array.isArray(x.customRaces)&&x.customRaces.every(r=>record(r)&&r.custom===true&&/^c\d+$/.test(r.id)&&validDate(r.date)&&typeof r.name==='string'&&typeof r.where==='string');}
 function backup(){
- $app.innerHTML=navlinks('backup')+card('Cópia de segurança',`<p>Os registos, checks, notas, provas que adicionaste e ajustes ficam neste browser. Não há sincronização automática. A cópia contém dados pessoais: guarda-a num sítio privado. Usa o mesmo atalho do iPhone para voltares ao mesmo armazenamento.</p><p>${button('b-down','Descarregar cópia JSON')}</p>${field('Ou copia o texto; cola aqui uma cópia para importar',area('b-text','',7))}<p class="row">${button('b-export','Mostrar cópia',true)}${button('b-import','Pré-visualizar importação',true)}</p><div id="b-review"></div>${foot('A importação mantém os registos e planos que já existem em datas repetidas. Não aprova ajustes novos.')}`);
+ $app.innerHTML=navlinks('backup')+card('Cópia de segurança',`<p>Os registos, notas, provas que adicionaste e ajustes ficam neste browser. Os checks têm sincronização automática opcional (Notas → Sincronização). A cópia contém dados pessoais: guarda-a num sítio privado. Usa o mesmo atalho do iPhone para voltares ao mesmo armazenamento.</p><p>${button('b-down','Descarregar cópia JSON')}</p>${field('Ou copia o texto; cola aqui uma cópia para importar',area('b-text','',7))}<p class="row">${button('b-export','Mostrar cópia',true)}${button('b-import','Pré-visualizar importação',true)}</p><div id="b-review"></div>${foot('A importação mantém os registos e planos que já existem em datas repetidas. Não aprova ajustes novos.')}`);
  const exportData=()=>JSON.stringify({format:'road-to-athx-athlete',version:1,athlete:A,checks:S.done,notes:S.notes,customRaces:S.races.filter(r=>r.custom)},null,2);
  wire('b-down',()=>download('road-to-athx-copia-'+iso(today)+'.json',exportData(),'application/json'));
  wire('b-export',()=>{const e=AID('b-text');e.value=exportData();e.focus();e.select();show('Cópia pronta a guardar num local privado.');});
@@ -869,7 +871,7 @@ function backup(){
    const prev=[];
    try{for(const [k,v] of writes){prev.push([k,localStorage.getItem(k)]);localStorage.setItem(k,JSON.stringify(v));}}
    catch{for(const [k,v] of prev){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch{}}show('O browser não conseguiu guardar a cópia. Mantém o ficheiro original e tenta num browser com mais espaço.');return}
-   A=next;S.done=writes[1][1];S.races=writes[2][1];S.notes=writes[3][1];review.replaceChildren();show('Cópia restaurada. Os dados deste dispositivo não foram substituídos.');
+   const previousChecks=S.done;A=next;S.done=writes[1][1];checkSync?.change(previousChecks,S.done);S.races=writes[2][1];S.notes=writes[3][1];review.replaceChildren();show('Cópia restaurada. Os dados deste dispositivo não foram substituídos.');
   });
  });
 }
@@ -903,8 +905,8 @@ function weekCard(wk,open){
  }
  return h+'</div>';
 }
-window.tog=(k,v)=>{if(v)S.done[k]=1;else delete S.done[k];saveChecks();route()};
-function vPlan(arg){
+window.tog=(k,v)=>{const before={...S.done};if(v)S.done[k]=1;else delete S.done[k];saveChecks();checkSync?.change(before,S.done);route()};
+function vPlan(arg,anchor=true){
  const open=parseInt(arg)||curWeek;
  let h=checkSaveFailed?'<p class="note" role="alert">Não foi possível guardar os checks neste browser. Antes de fechar a página, faz uma cópia em <a href="#/log">Notas</a>.</p>':'';
  const allDays=[];for(let w=1;w<=WEEKS;w++)activeWeek(w).days.forEach(d=>{if(isTraining(d))allDays.push(d)});
@@ -913,7 +915,7 @@ function vPlan(arg){
  h+=`<div class="card"><h2>Como funciona a semana</h2><p class="note">Segunda e sexta: Small Group às 10h. Terça: HYROX às 13h. Quinta: HYROX às 12h. Quarta: corrida fácil ou recuperação; sábado: corrida; domingo flexível, reservado a descanso no modelo-base. Um treino por dia; 45 a 60 min numa sessão normal, com exceções de prova, viagem ou taper. A semana e o arquivo distinguem as exceções já previstas. Os horários de HYROX não mudam pelo site. Picos: DEKA FIT Teams (15 mai) e ATHX Lisboa (26 jun); Hybrid Day é participação.</p><div class="race-links"><a href="#/log/stats">Desempenho</a><a href="#/log/session">Registar treino</a><a href="#/log/coach">Recomendações do coach</a></div></div>`;
  for(let w=1;w<=WEEKS;w++)h+=weekCard(activeWeek(w),w===open);
  $app.innerHTML=h;
- const el=document.getElementById('w'+open);if(el)el.scrollIntoView({block:'start'});
+ const el=document.getElementById('w'+open);if(el&&anchor)el.scrollIntoView({block:'start'});
 }
 function vCal(arg){
  let h='<p class="note">Roxo: small group. Azul: corrida. Laranja: hybrid. Amarelo: prova.</p>';
@@ -1036,17 +1038,21 @@ window.importChecks=()=>{
  if(!record(copy)||copy.format!=='road-to-athx-checks'||copy.version!==1||!record(copy.checks)||!Object.entries(copy.checks).every(([k,v])=>checkDates.has(k)&&v===1)){
   status.textContent='Cópia inválida. Cola o texto completo que exportaste.';return;
  }
- S.done={...S.done,...copy.checks};
- status.textContent=saveChecks()?'Cópia importada sem apagar os checks atuais.':'Não foi possível guardar os checks neste browser.';
+ const before=S.done;S.done={...before,...copy.checks};
+ const saved=saveChecks();if(saved)checkSync?.change(before,S.done);
+ status.textContent=saved?'Cópia importada sem apagar os checks atuais.':'Não foi possível guardar os checks neste browser.';
 };
 window.resetAthx=()=>{
+ if(syncConnected){alert('Desliga primeiro a sincronização neste dispositivo. Esta opção limpa apenas os dados locais.');return;}
  if(!confirm('Apagar os checks antigos, provas adicionadas e notas livres? Os registos detalhados e as notas do coach ficam guardados.'))return;
  for(const k of [DONE_KEY,'athx_done','athx_races','athx_notes'])localStorage.removeItem(k);
  location.reload();
 };
 function vLog(){
- $app.innerHTML=`<div class="card"><h2>Notas</h2><textarea id="nt" rows="12" placeholder="Notas do coach, lesões, ideias...">${esc(S.notes.free)}</textarea><p><button onclick="S.notes.free=nt.value;save();this.textContent='Guardado'">Guardar</button> <button class="g" onclick="resetAthx()">Repor checks, provas e notas</button></p><p class="note">Tudo fica guardado neste browser. Continua a abrir o site pelo mesmo atalho do iPhone: o Safari pode ter checks diferentes.</p></div>
+ $app.innerHTML=`<div class="card"><h2>Sincronização dos checks</h2><p class="note">Usa o mesmo acesso Road to ATHX nos dois dispositivos. Os checks que já tens são mantidos ao ligar. Os registos e as notas não saem deste browser.</p><p id="athx-sync-status" class="note" role="status"></p><form id="athx-sync-login" hidden><label for="athx-sync-email">E-mail</label><input id="athx-sync-email" type="email" required autocomplete="username" autocapitalize="off" spellcheck="false"><label for="athx-sync-password">Palavra-passe Road to ATHX</label><input id="athx-sync-password" type="password" required autocomplete="current-password"><p><button type="submit">Ligar sincronização</button></p></form><button id="athx-sync-button" type="button" hidden>Desligar neste dispositivo</button></div>
+ <div class="card"><h2>Notas</h2><textarea id="nt" rows="12" placeholder="Notas do coach, lesões, ideias...">${esc(S.notes.free)}</textarea><p><button onclick="S.notes.free=nt.value;save();this.textContent='Guardado'">Guardar</button> <button class="g" onclick="resetAthx()">Repor checks, provas e notas</button></p><p class="note">As notas ficam neste browser. Usa o mesmo atalho no iPhone para manter os dados locais.</p></div>
  <div class="card"><h2>Cópia dos checks</h2><p class="note">Para guardar uma cópia, toca em Exportar e copia o texto para as Notas do iPhone. Para recuperar, cola a cópia abaixo e toca em Importar. Isso não apaga os checks que já tens.</p><label for="check-copy">Texto da cópia</label><textarea id="check-copy" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><p class="row"><button onclick="exportChecks()">Exportar checks</button><button class="g" onclick="importChecks()">Importar checks</button></p><p class="note" id="check-copy-status" role="status"></p></div>`;
+ paintSync();
 }
 function route(){
  let [,r='plan',a,b,c]=location.hash.split('/');
@@ -1061,6 +1067,35 @@ function route(){
 const stickyNav=document.querySelector('nav');
 function setNavOffset(){document.documentElement.style.setProperty('--nav-offset',stickyNav.offsetHeight+10+'px');}
 if('ResizeObserver' in window)new ResizeObserver(setNavOffset).observe(stickyNav);
+let checkSync;
+let syncMessage='Sincronização ainda indisponível neste dispositivo.', syncConnected=false, syncReady=false;
+function paintSync(){
+ const status=document.getElementById('athx-sync-status');if(!status)return;
+ const button=document.getElementById('athx-sync-button');
+ const form=document.getElementById('athx-sync-login');
+ status.textContent=syncMessage;button.hidden=!syncReady||!syncConnected;
+ form.hidden=!syncReady||syncConnected;button.onclick=()=>checkSync?.disconnect();
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const pass=document.getElementById('athx-sync-password'),email=document.getElementById('athx-sync-email');
+  const password=pass.value;pass.value='';
+  checkSync?.connect(email.value.trim(),password);
+ };
+}
+window.athx={
+ getChecks:()=>({...S.done}),validDay:day=>checkDates.has(day),useSync:hooks=>{checkSync=hooks;},
+ syncStatus:(text,connected,ready)=>{syncMessage=text;syncConnected=connected;syncReady=ready;paintSync();},
+ replaceChecks:data=>{
+  const safe=normalizeChecks(data),before=S.done;
+  if(Object.keys(safe).length===Object.keys(before).length&&Object.keys(safe).every(day=>before[day]))return true;
+  S.done=safe;
+  if(!saveChecks()){S.done=before;return false;}
+  if(!location.hash||/^#\/plan(?:\/\d+)?$/.test(location.hash)){
+   const top=window.scrollY;vPlan(location.hash.split('/')[2],false);window.scrollTo(0,top);
+  }
+  return true;
+ }
+};
 addEventListener('hashchange',route);route();setNavOffset();
 // Show the daily line on the home page while keeping explicit week links anchored.
 if(!location.hash)window.scrollTo(0,0);
@@ -1074,5 +1109,169 @@ document.getElementById('cd').addEventListener('click',event=>{
  else openRace(href.split('/')[2]);
 });
 </script>
+<script>
+/* Only the individual date checks are stored remotely. */
+(function(root){
+'use strict';
+function visible(remote,pending){
+ const out={};
+ for(const [date,value] of Object.entries({...remote,...pending}))if(value===true)out[date]=1;
+ return out;
+}
+function merge(remote,seed,edits){
+ const out={...remote};
+ for(const date of Object.keys(seed))if(!Object.prototype.hasOwnProperty.call(remote,date))out[date]=true;
+ Object.assign(out,edits);
+ return out;
+}
+function deltas(before,after){
+ const out={};
+ for(const date of new Set([...Object.keys(before),...Object.keys(after)]))if(!!before[date]!==!!after[date])out[date]=!!after[date];
+ return out;
+}
+const api={visible,merge,deltas};
+if(typeof module==='object'&&module.exports)module.exports=api;else root.athxSyncModel=api;
+})(globalThis);
+</script>
+<script type="module">
+/* The public Firebase web configuration identifies the project, not the user. */
+const firebaseConfig = {
+ "apiKey": "AIzaSyCxDwUdJpsbqoUJKUKY5HqVNWEgHSGzZaY",
+ "authDomain": "road-to-athx-checks.firebaseapp.com",
+ "projectId": "road-to-athx-checks",
+ "storageBucket": "road-to-athx-checks.firebasestorage.app",
+ "messagingSenderId": "1041428366043",
+ "appId": "1:1041428366043:web:be26e6cc0cfaaf2215c2fe"
+};
+
+if (firebaseConfig) {
+ const version='12.7.0';
+ const sdk=m=>import(`https://www.gstatic.com/firebasejs/${version}/firebase-${m}.js`);
+ Promise.all([sdk('app'),sdk('auth'),sdk('firestore')])
+ .then(([app,auth,db])=>start(app,auth,db))
+ .catch(()=>window.athx.syncStatus('Não foi possível carregar a sincronização. Os checks locais continuam disponíveis.'));
+}
+
+function start(app,auth,db){
+ const site=window.athx, model=window.athxSyncModel;
+ const project=app.initializeApp(firebaseConfig);
+ const account=auth.getAuth(project);
+ const database=db.initializeFirestore(project,{useFetchStreams:false});
+ const collection=db.collection(database,'athxChecks');
+ const dayRef=day=>db.doc(collection,day);
+ const cfgKey='athx_private_sync_v1';
+ let user=null, state=null, stop, busy=false, retry, sequence=0, generation=0, authReady=false;
+ let message='A verificar a sessão…', paused=false;
+ function update(text){message=text;site.syncStatus(text,!!user,authReady);}
+ function write(st){try{localStorage.setItem(cfgKey,JSON.stringify(st));return true}catch{return false}}
+ function read(){try{return JSON.parse(localStorage.getItem(cfgKey));}catch{return null}}
+ function showChecks(data){return site.replaceChecks(model.visible(data.remote,Object.fromEntries(Object.entries(data.pending).map(([d,p])=>[d,p.checked]))));}
+ function queue(before,after){
+  if(!state||!user||paused)return;
+  for(const [day,checked] of Object.entries(model.deltas(before,after))) {
+   if(site.validDay(day)) state.pending[day]={checked,id:++sequence};
+  }
+  if(!write(state)) update('Os checks não puderam ser guardados para sincronizar. Mantém este site aberto.');
+  flush();
+ }
+ async function flush(){
+  if(!user||!state||paused||busy||!navigator.onLine)return;
+  const generationAtStart=generation;
+  const data=state;
+  if(!Object.keys(data.seed).length&&!Object.keys(data.pending).length)return;
+  if(retry){clearTimeout(retry);retry=null;}
+  busy=true;update('A sincronizar…');
+  try{
+   const seed=Object.keys(data.seed), pending={...data.pending};
+   if(seed.length){
+    // A browser connecting for the first time can add existing checked dates,
+    // never replace dates the account has already checked or unchecked.
+    await db.runTransaction(database,async t=>{
+     const exists=await Promise.all(seed.map(day=>t.get(dayRef(day))));
+     seed.forEach((day,i)=>{if(!exists[i].exists())t.set(dayRef(day),{checked:true});});
+    });
+    if(generation!==generationAtStart)return;
+    for(const day of seed)delete data.seed[day];
+    write(data);
+   }
+   if(Object.keys(pending).length){
+    const batch=db.writeBatch(database);
+    for(const [day,{checked}] of Object.entries(pending)) batch.set(dayRef(day),{checked});
+    await batch.commit();
+    if(generation!==generationAtStart)return;
+    for(const [day,{checked,id}] of Object.entries(pending)){
+     data.remote[day]=checked;
+     if(data.pending[day]?.id===id)delete data.pending[day];
+    }
+    write(data);
+   }
+   if(generation===generationAtStart)update('Checks sincronizados.');
+  }catch(e){
+   if(generation!==generationAtStart)return;
+   if(e?.code==='permission-denied'){
+    paused=true;update('Esta conta Road to ATHX não tem acesso aos checks. Os checks locais foram mantidos.');
+   }else{
+    update('Sem ligação para sincronizar. Os checks ficam neste dispositivo até voltar a ligação.');
+    clearTimeout(retry);retry=setTimeout(()=>{retry=null;flush();},30000);
+   }
+  }finally{
+   busy=false;
+   if(generation!==generationAtStart)flush();
+   else if(!paused&&!retry&&(Object.keys(data.seed).length||Object.keys(data.pending).length))setTimeout(flush,0);
+  }
+ }
+ function reconcile(snapshot,mine){
+  if(mine!==generation||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
+  clearTimeout(retry);retry=null;
+  const live={};
+  snapshot.forEach(doc=>{const value=doc.data().checked;if(site.validDay(doc.id)&&typeof value==='boolean')live[doc.id]=value;});
+  state.remote=live;
+  // Display local onboarding checks until the seed transaction has finished.
+  const wait=Object.fromEntries(Object.keys(state.seed).filter(day=>!Object.prototype.hasOwnProperty.call(live,day)).map(day=>[day,true]));
+  const view={...state,remote:{...wait,...live}};
+  if(!write(state)||!showChecks(view)){update('Não foi possível guardar os checks neste browser. Faz uma cópia antes de fechar.');return;}
+  flush();
+  if(!busy&&!Object.keys(state.pending).length)update('Checks sincronizados.');
+ }
+ auth.onAuthStateChanged(account,next=>{
+  generation++;paused=false;clearTimeout(retry);retry=null;stop?.();stop=null;state=null;authReady=true;user=next;
+  if(!next){update('Os checks estão neste dispositivo.');return;}
+  const saved=read();
+  if(saved?.uid===next.uid){
+   state=saved;
+   sequence=Math.max(0,...Object.values(state.pending).map(v=>v.id));
+  }
+  update(navigator.onLine?'A ligar à conta Road to ATHX…':'Sem ligação. Os checks ficam neste dispositivo até voltar a ligação.');
+  const mine=generation;
+  stop=db.onSnapshot(collection,{includeMetadataChanges:true},snapshot=>{
+   if(mine!==generation||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
+   if(!state){
+    const local=site.getChecks();
+    state={uid:next.uid,seed:{...local},pending:{},remote:{}};
+   }
+   reconcile(snapshot,mine);
+  },e=>{
+   if(mine!==generation)return;
+   if(e?.code==='permission-denied'){paused=true;update('Esta conta Road to ATHX não tem acesso aos checks. Os checks locais foram mantidos.');}
+   else update('Sem ligação para sincronizar. Os checks locais foram mantidos.');
+  });
+ });
+ site.useSync({
+  change:queue,
+  refresh:()=>update(message),
+  connect:async(email,password)=>{
+   update('A ligar…');
+   try{await auth.signInWithEmailAndPassword(account,email,password);}
+   catch(e){update(e?.code==='auth/too-many-requests'?'Espera um pouco antes de tentares novamente.':'Não foi possível entrar. Confirma o e-mail e a palavra-passe Road to ATHX. Os checks locais não mudaram.');}
+  },
+  disconnect:async()=>{
+   if(!confirm('Desligar a sincronização neste dispositivo? Os checks aqui guardados ficam neste browser.'))return;
+   try{await auth.signOut(account);}catch{update('Não foi possível desligar. Tenta novamente.');}
+  }
+ });
+ addEventListener('online',()=>{clearTimeout(retry);retry=null;flush();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush();});
+}
+</script>
 </body>
-             </html>
+ </html>
