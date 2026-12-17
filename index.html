@@ -602,9 +602,9 @@ function scheduled(w){
   if(i===5)d=transition?mk('run','Corrida leve ou recuperação','Volume reduzido nesta fase; confirmar a sessão concreta com o coach. Nada a compensar.','recovery','easy'):mk('run','Corrida de sábado','Base aeróbia por defeito. Limiar ou intervalos apenas se o bloco e a recuperação o justificarem, após consulta e aprovação.','endurance','easy',true);
   if(i===6)d=rest();
   // Preserve published exceptions and actual historical days. No calendar or booking mutations.
-  if(w===3&&i===2)d={...mk('run','Corrida fácil · 25 a 30 min','Quarta 16: sem Small Group, como decidiste. 25 a 30 min de corrida contínua, em plano, a ritmo de conversa. Sem séries nem subidas. Se acordares com as pernas muito pesadas ou com a lombar dorida, troca por uma caminhada e mobilidade suave. HYROX mantém-se quinta.','endurance','easy',true),minutes:30};
+  if(w===3&&i===2)d=mk('sg','Small Group · Força + cardio','Quarta 16: fizeste Small Group com carga pesada e, no fim, cardio na passadeira, no remo e no ski. A corrida fácil de 25 a 30 min que estava prevista não se fez; fica registada a sessão real.','strength','hard');
   if(w===3&&i===1)d=mk('sg','Small Group · Força','Sessão feita no lugar da Open Box de HYROX prevista. Trabalho de força com peso morto e supino.','strength');
-  if(w===3&&i===3)d=mk('box','HYROX (Boarland)','Confirmado por ti para quinta. Sessão normal, sem ir ao máximo: a São Silvestre é dois dias depois e tem 175 m de desnível acumulado.','specific','',true);
+  if(w===3&&i===3)d=mk('sg','Small Group · Força + condicionamento','Quinta 17: Small Group de força com agachamento, supino e peso morto leve, seguido de condicionamento com burpees, afundos e abdominais, e 15 min de bike no fim. O HYROX na Boarland que estava previsto não se fez.','strength','hard');
   if(w===3&&i===4)d={...d,desc:'Small Group às 10:00 confirmado. Cinema e festa da empresa à noite. Sessão normal, sem bater recordes antes da prova de sábado.'};
   if(w===3&&i===6)d=rest('Regresso do Algarve. Recuperação após a corrida.');
   if(w===4){
