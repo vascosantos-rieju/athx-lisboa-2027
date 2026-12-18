@@ -994,9 +994,27 @@ function athxDetails(){
  <tr><td><b>Recovery</b><br><span class="note">30 min</span></td><td>Recuperação (banho de gelo, botas de compressão).</td></tr>
  <tr><td><b>MetCon X</b><br><span class="note">25 min</span></td><td>RowErg, DB ground to overhead, DB bench press, sandbag squats, sandbag carry, burpees sobre banco.</td></tr></table>
  <p class="note">Formato tirado de páginas de terceiros (athxgames.com.br). Confirma com o regulamento oficial: pesos, distâncias e formato de pares podem ser diferentes.</p></div>
- <div class="card"><h2>Referências de força</h2><table>
+ <div class="card"><h2>Referências de força</h2>
+ <p class="note">PRs dos small groups, lidos do script a 18 dez 2026 (blocos I e II). Em kg, como estão no script. Verificação automática de 15 em 15 dias.</p>
+ <table><tr><th>Exercício</th><th>Bloco I</th><th>Bloco II</th><th>Evolução</th></tr>
+ <tr><td><b>Agachamento com barra</b><br><span class="note">B.Squat</span></td><td>132</td><td>132</td><td>0</td></tr>
+ <tr><td><b>Peso morto</b><br><span class="note">DL</span></td><td>181</td><td>185</td><td>+4</td></tr>
+ <tr><td><b>Supino com barra</b><br><span class="note">B.Press</span></td><td>96</td><td>96</td><td>0</td></tr>
+ <tr><td><b>Shoulder press com barra</b><br><span class="note">M. Press</span></td><td>59,4</td><td>59,4</td><td>0</td></tr>
+ <tr><td><b>Supino com halteres</b><br><span class="note">Db Cpress</span></td><td>39,6</td><td>40,6</td><td>+1</td></tr>
+ <tr><td><b>Shoulder press com halteres</b><br><span class="note">Db Shoulder P</span></td><td>29,3</td><td>29,4</td><td>+0,1</td></tr>
+ <tr><td><b>Remada com halteres</b><br><span class="note">Db Row</span></td><td>38,91</td><td>38,91</td><td>0</td></tr>
+ <tr><td><b>Curls com halteres</b><br><span class="note">Db Curls</span></td><td>18,96</td><td>18,96</td><td>0</td></tr>
+ <tr><td><b>Tríceps na polia</b><br><span class="note">F. Triceps</span></td><td>34,8</td><td>34,8</td><td>0</td></tr>
+ <tr><td><b>Aberturas com halteres</b><br><span class="note">Db Flys</span></td><td>24,6</td><td>24,6</td><td>0</td></tr>
+ <tr><td><b>Clean com halteres</b><br><span class="note">DB Clean</span></td><td>35</td><td>35</td><td>0</td></tr>
+ <tr><td><b>Curls inclinados com halteres</b><br><span class="note">Incline DB Curls</span></td><td>17,5</td><td>17,5</td><td>0</td></tr>
+ <tr><td><b>Afundos estáticos a 6RM</b><br><span class="note">6RM Static Lunges</span></td><td>-</td><td>70</td><td>-</td></tr>
+ </table>
+ <h3>Testes que me disseste</h3><table>
  <tr><td><b>Agachamento livre, sem caixa</b><br><span class="note">7 dez 2026</span></td><td>3 reps × 110 kg. 1RM estimado ~120 kg (Epley, é estimativa). Cargas de trabalho a 70 a 80%: ~85 a 95 kg.</td></tr>
- <tr><td><b>Supino com barra</b><br><span class="note">7 dez 2026</span></td><td>1 rep × 86 kg. Usar 86 kg como 1RM de referência para planear cargas.</td></tr></table></table>
+ <tr><td><b>Supino com barra</b><br><span class="note">7 e 15 dez 2026</span></td><td>1 rep × 86 kg. Usar 86 kg como 1RM de referência para planear cargas.</td></tr>
+ <tr><td><b>Peso morto</b><br><span class="note">15 dez 2026</span></td><td>1RM 170 kg.</td></tr></table>
  <p class="note">Base para calcular as cargas dos blocos de força. Atualizar quando houver novos testes.</p></div>
  <div class="card"><h2>Os teus números</h2><p class="note">Regista aqui os testes (semanas 13 e 26 do plano). Ficam guardados neste dispositivo.</p>
  ${['1RM Shoulder to overhead (kg)','2RM Agachamento (kg)','3RM Peso morto (kg)','Corrida 3 km (tempo)','Corrida 10 km (tempo)'].map((l,i)=>`<div class="row" style="margin-bottom:6px"><span style="flex:2">${l}</span><input type="text" style="flex:1" value="${esc(S.notes['n'+i])}" onchange="S.notes['n${i}']=this.value;save()"></div>`).join('')}</div>
