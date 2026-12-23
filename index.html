@@ -609,9 +609,9 @@ function scheduled(w){
   if(w===3&&i===4)d={...d,desc:'Small Group às 10:00 confirmado. Cinema e festa da empresa à noite. Sessão normal, sem bater recordes antes da prova de sábado.'};
   if(w===3&&i===6)d=rest('Regresso do Algarve. Recuperação após a corrida.');
   if(w===4){
-   if(i===2)d=rest('Recuperação antes da São Silvestre; bloco de afinação já previsto.');
+   if(i===1)d=mk('sg','Small Group · Força','Terça 22: fizeste Small Group no Hive em vez do HYROX previsto na Boarland. Semana de afinação para a São Silvestre; fica registada a sessão real.','strength');
+   if(i===2)d=mk('sg','Small Group · Força','Quarta 23: fizeste Small Group no Hive em vez do descanso previsto. O bloco de afinação já estava previsto; fica registada a sessão real.','strength');
    if(i===0||i===4||i===6)d={...orig,...(i===4||i===6?{type:'rest',purpose:'recovery'}:{})};
-   if(i===1)d={...d,desc:'Semana de afinação já prevista para a São Silvestre. Sem acumular uma segunda sessão.'};
    if(i===3)d={...orig,purpose:'recovery',level:'easy'};
   }
   if(w===5&&(i>=1&&i<=5)){d={...orig,level:'easy',purpose:'recovery'};if(i===1||i===2)d.desc+=' Sem HYROX no box durante esta exceção de férias.';}
