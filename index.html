@@ -611,8 +611,9 @@ function scheduled(w){
   if(w===4){
    if(i===1)d=mk('sg','Small Group · Força','Terça 22: fizeste Small Group no Hive em vez do HYROX previsto na Boarland. Semana de afinação para a São Silvestre; fica registada a sessão real.','strength');
    if(i===2)d=mk('sg','Small Group · Força','Quarta 23: fizeste Small Group no Hive em vez do descanso previsto. O bloco de afinação já estava previsto; fica registada a sessão real.','strength');
-   if(i===0||i===4||i===6)d={...orig,...(i===4||i===6?{type:'rest',purpose:'recovery'}:{})};
-   if(i===3)d={...orig,purpose:'recovery',level:'easy'};
+   if(i===0||i===6)d={...orig,...(i===6?{type:'rest',purpose:'recovery'}:{})};
+   if(i===3)d=mk('sg','Small Group · Aeróbico','Quinta 24: fizeste Small Group aeróbico. Substitui a corrida curta de ativação que estava prevista.','endurance','easy');
+   if(i===4)d=mk('run','Corrida de recuperação','Sexta 25: corrida de recuperação, 20 a 30 min muito fácil. Substitui o descanso de Natal que estava previsto.','recovery','easy');
   }
   if(w===5&&(i>=1&&i<=5)){d={...orig,level:'easy',purpose:'recovery'};if(i===1||i===2)d.desc+=' Sem HYROX no box durante esta exceção de férias.';}
   if(w===5&&i===5)d=rest('Férias no Norte. Recuperação; a corrida de sábado do plano anterior fica no arquivo.');
@@ -624,7 +625,10 @@ function scheduled(w){
    else if(d.type==='run')d={...d,desc:d.desc+' Na viagem, correr cedo por causa do calor.'};
   }
   const official=DEFAULT_RACES.find(r=>r.date===stamp);
-  return official?raceSlot(d,official,orig):d;
+  if(!official)return d;
+  const slot=raceSlot(d,official,orig);
+  if(stamp==='2026-12-26')return {...slot,title:'Small Group + LIDL São Silvestre de Lisboa (10 km)',desc:'Sábado 26: Small Group no Hive e, à noite, a São Silvestre de Lisboa (21h30, Avenida da Liberdade). Dia leve, come e hidrata-te bem, aquece 10 a 15 min fácil antes da partida.'};
+  return slot;
  });
  return {...legacy,p,days,dl:legacy.dl&&w<24,archive:legacy.days};
 }
