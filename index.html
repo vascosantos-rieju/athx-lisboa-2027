@@ -612,6 +612,7 @@ function scheduled(w){
    if(i===1)d=mk('sg','Small Group · Força','Terça 22: fizeste Small Group no Hive em vez do HYROX previsto na Boarland. Semana de afinação para a São Silvestre; fica registada a sessão real.','strength');
    if(i===2)d=mk('sg','Small Group · Força','Quarta 23: fizeste Small Group no Hive em vez do descanso previsto. O bloco de afinação já estava previsto; fica registada a sessão real.','strength');
    if(i===0||i===6)d={...orig,...(i===6?{type:'rest',purpose:'recovery'}:{})};
+   if(i===6)d=mk('sg','Small Group (Hive) · 10:00','Domingo 27: Small Group às 10:00 no Hive, no lugar da recuperação prevista. O workout do dia ainda não estava publicado na Regybox.','strength');
    if(i===3)d=mk('sg','Small Group · Aeróbico','Quinta 24: fizeste Small Group aeróbico. Substitui a corrida curta de ativação que estava prevista.','endurance','easy');
    if(i===4)d=mk('run','Corrida de recuperação','Sexta 25: corrida de recuperação feita — 8,41 km em 49:16, a 5:51/km (Strava). Substitui o descanso de Natal que estava previsto.','recovery');
   }
