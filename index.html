@@ -619,6 +619,7 @@ function scheduled(w){
   }
   if(w===5&&(i>=1&&i<=5)){d={...orig,level:'easy',purpose:'recovery'};if(i===1||i===2)d.desc+=' Sem HYROX no box durante esta exceção de férias.';}
   if(w===5&&i===5)d=rest('Férias no Norte. Recuperação; a corrida de sábado do plano anterior fica no arquivo.');
+  if(w===5&&i===0)d=mk('sg','Small Group (Hive) · 10:00','Segunda 28, 10:00. Workout publicado pela Hive na Regybox, dia de força máxima. Bench press: 5, 3, 2, 1 e 1 reps a 45%, 65%, 78%, 92% e 103%. Seated Db shoulder press: 6, 3, 2 e 1 reps a 58%, 72%, 88% e 103%. Super-sets: Db static lunges 3x20 + wall squat 3x40\'\'; Db curls 3x8-12 a 60% + band abd 3x30. Cardio-load: squats 10, Db clean 12, JJ ou JR 40.','strength');
   if(w===8&&i===5)d=rest('Corrida das Fontes no domingo, no lugar da corrida de sábado.');
   if(w===17&&i===6)d=rest('Recuperação após Hybrid Day, sem taper próprio para a prova.');
   if(stamp>='2027-02-25'&&stamp<='2027-03-11'){
